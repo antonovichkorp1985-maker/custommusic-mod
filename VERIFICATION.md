@@ -1,20 +1,39 @@
-# Верификация бэкпорта 1.19.2-1.0.1 (Forge)
+# Верификация порта 1.20.1-1.0.1 (Forge)
 
-Окружение: Linux, JDK 17.0.16, Forge **1.19.2-43.4.0** (официальный installer,
+Окружение: Linux, JDK 17.0.16, Forge **1.20.1-47.4.10** (официальный installer,
 `--installServer`), dedicated server headless.
 
-## 1. Сборка
+## 1. Из чего собран порт
+
+1.20.1 — промежуточная версия по API GUI: рендер уже на `GuiGraphics` (как в 1.21.1),
+но `mouseScrolled` ещё с тремя аргументами, `renderBackground(GuiGraphics)` без координат
+мыши, а `sendSuccess` уже принимает `Supplier<Component>`. Поэтому:
+
+- **GUI** (`MusicBeeScreen`, `FolderBrowserScreen`, `MusicPlayerScreen`, `GuiWidgets`) — из базы
+  1.21.1 с правками сигнатур: `mouseScrolled(x, y, delta)`, `super.mouseScrolled(x, y, delta)`,
+  `renderBackground(g)`;
+- **аудио-ядро** (`AudioSpiSelector`, `OggVorbisDecoder`, `AudioSelfTest`, `AudioPlayerManager`,
+  `MusicLibraryManager`) — общее для всех версий;
+- **Forge-обвязка** (`CustomMusicMod`, `ClientEvents`, `ClientCommands`, `ModConfig`) — из базы
+  1.19.2, плюс `sendSuccess(() -> Component.literal(...), false)` (Supplier появился раньше, чем
+  я ожидал: уже в 1.20.1);
+- `mods.toml`: `forge [47.4.10,)`, `minecraft [1.20.1,1.21)`, `side="CLIENT"`;
+  `pack.mcmeta`: `pack_format 15`;
+- из `mods.toml` убран `updateJSONURL` с заглушкой example.com — Forge VersionChecker пытался
+  парсить HTML как JSON и писал предупреждение на старте.
+
+## 2. Сборка и состав jar
 
 ```
 ./gradlew shadowJar          # Java 17
 BUILD SUCCESSFUL
-build/libs/custommusic-1.19.2-1.0.1-all.jar
+build/libs/custommusic-1.20.1-1.0.1-all.jar
 ```
 
-В fat jar нет `com/jcraft/**` и `junit/**`; `vorbisspi` из бандла удалён
-(см. раздел 3, пункт 2).
+В fat jar нет `com/jcraft/**`, `junit/**`, `javazoom/spi/vorbis/**`, `org/slf4j/**`,
+`org/apache/commons/io/**`. SPI в jar: MP3 (mp3spi) + FLAC (jse-spi-flac, jflac-codec).
 
-## 2. Декодирование (Java 17, fat jar + org.jcraft:jorbis:0.0.17 из клиентских библиотек MC)
+## 3. Декодирование (Java 17, fat jar + org.jcraft:jorbis:0.0.17 из клиентских библиотек MC)
 
 Тест вызывает реальный код мода (`AudioSpiSelector`, `OggVorbisDecoder`):
 
@@ -26,79 +45,39 @@ OGG   s.ogg    openedBy=OggVorbisDecoder                          122.09 s 21537
 RESULT: ALL FORMATS OK
 ```
 
-## 3. Запуск на Forge 1.19.2-43.4.0 + самодиагностика в рантайме
-
-Первая попытка запуска dedicated server **упала** — и это два реальных бага, которые
-были ещё в версии 1.0.0 (никто не запускал 1.19.2 на выделенном сервере):
-
-### Баг 1: краш конструктора мода на сервере
-
-```
-[modloading-worker-0/ERROR] Failed to create mod instance. ModID: custommusic
-java.lang.RuntimeException: Attempted to load class net/minecraft/client/Options
-    for invalid dist DEDICATED_SERVER
-    at com.obninsk.custommusic.CustomMusicMod.<init>(CustomMusicMod.java:30)
-```
-
-Причина: `modEventBus.addListener(ClientEvents::onRegisterKeyMappings)` и
-`DistExecutor.unsafeRunWhenOn(...)` в конструкторе. Метод-референс заставляет JVM загрузить
-`ClientEvents` уже в конструкторе, а тот транзитивно тянет клиентский
-`net.minecraft.client.Options`, которого на сервере нет.
-
-Фикс: ручная регистрация убрана — клиентские события и так регистрируются аннотациями
-`@Mod.EventBusSubscriber(value = Dist.CLIENT)` в `ClientEvents` / `ClientCommands`
-(на сервере эти классы не загружаются вовсе). То же самое в 1.21.1 сделано с самого начала.
-
-### Баг 2: мёртвая SPI ломала перечисление провайдеров
-
-```
-java.util.ServiceConfigurationError: javax.sound.sampled.spi.AudioFileReader:
-  javazoom.spi.vorbis.sampled.file.VorbisAudioFileReader Unable to get public no-arg constructor
-```
-
-Причина: `vorbisspi` (javazoom) ссылается на `com.jcraft.jorbis`, которого на сервере нет;
-`ServiceLoader` при перечислении бросает `ServiceConfigurationError`, что роняло и
-самодиагностику, и любой вызов `AudioSystem.getAudioInputStream(...)` на сервере.
-
-Фикс: `vorbisspi` удалён из бандла (OGG и так декодирует свой `OggVorbisDecoder`,
-а эта SPI на Java 17/21 отдаёт пустой поток), плюс `AudioSelfTest` перечисляет провайдеров
-устойчиво (битый провайдер больше не роняет отчёт).
-
-### После фиксов
+## 4. Запуск на Forge 1.20.1-47.4.10 + самодиагностика в рантайме
 
 ```
 [modloading-worker-0/INFO] [CustomMusic/]: CustomMusic mod initialized
 [modloading-worker-0/INFO] [CustomMusic/]: CustomMusic common setup
-[Server thread/INFO] [minecraft/DedicatedServer]: Done (9.423s)! For help, type "help"
+[Server thread/INFO] [minecraft/DedicatedServer]: Done (6.568s)! For help, type "help"
 ```
 
-Отчёт самодиагностики из процесса Forge (TCCL = `cpw.mods.modlauncher.TransformingClassLoader`):
+Отчёт `-Dcustommusic.selftest=<папка>` из процесса Forge:
 
 ```
 -- AudioFileReader (ServiceLoader) --
-   javazoom.spi.mpeg.sampled.file.MpegAudioFileReader   [union:/.../custommusic-1.19.2-1.0.1-all.jar!/]
-   io.github.jseproject.FlacAudioFileReader             [union:/.../custommusic-1.19.2-1.0.1-all.jar!/]
-   org.jflac.sound.spi.FlacAudioFileReader              [union:/.../custommusic-1.19.2-1.0.1-all.jar!/]
+   javazoom.spi.mpeg.sampled.file.MpegAudioFileReader   [union:/.../custommusic-1.20.1-1.0.1-all.jar!/]
+   io.github.jseproject.FlacAudioFileReader             [union:/.../custommusic-1.20.1-1.0.1-all.jar!/]
+   org.jflac.sound.spi.FlacAudioFileReader              [union:/.../custommusic-1.20.1-1.0.1-all.jar!/]
    + встроенные читалки JDK (WAVE/AU/AIFF)
 -- декодирование в рантайме Forge --
    s.flac  openedBy=io.github.jseproject.FlacAudioFileReader  20.02s read, RMS=10747 -> OK
    s.mp3   openedBy=AudioSystem                                3.27s read, RMS=3937 -> OK
    s.wav   openedBy=AudioSystem                                3.20s read, RMS=4201 -> OK
    s.ogg   -> FAIL UnsupportedAudioFileException   (ожидаемо на сервере: jorbis есть только
-                                                    в клиентских библиотеках Minecraft;
-                                                    на клиенте OGG декодируется, см. раздел 2)
+                                                    в клиентских библиотеках Minecraft)
 -- jorbis --
    com.jcraft.jorbis.DspState: НЕТ (ClassNotFoundException)   (на сервере - норма)
 ```
 
-## 4. Что НЕ проверялось
+## 5. Что НЕ проверялось
 
-- Клиент с OpenGL: GUI, клики, фактический вывод звука в `SourceDataLine`.
-  Перед выкладыванием файла 1.19.2 на CurseForge прогнать jar в своём профиле 1.19.2.
-- Совместимость с модпаком владельца на 1.19.2 (если такой есть).
+- Клиент с OpenGL: GUI, клики, вывод звука в звуковую карту. Перед установкой/выкладкой
+  прогнать jar в игре на профиле 1.20.1.
+- Совместимость с конкретными модпаками 1.20.1.
 
-## 5. SHA-256
+## 6. SHA-256
 
-См. `backup/sha256sums.txt` в workspace:
-`custommusic-1.19.2-1.0.1-all.jar`, `custommusic-1.21.1-1.0.1.jar`,
-`custommusic-1.0.0-all.jar` (старая точка отката для 1.19.2).
+`custommusic-1.20.1-1.0.1-all.jar`: `a63ec750499d68b754b1314f56555938490267a6b8b406112a394a645467b6ed`
+(все контрольные суммы — в `backup/sha256sums.txt` в workspace).

@@ -21,13 +21,13 @@ description='''
 [[dependencies.custommusic]]
 modId="forge"
 mandatory=true
-versionRange="[43.4.0,)"
+versionRange="[47.4.10,)"
 ordering="NONE"
 side="CLIENT"
 
 [[dependencies.custommusic]]
 modId="minecraft"
 mandatory=true
-versionRange="[1.19.2,1.20)"
+versionRange="[1.20.1,1.21)"
 ordering="NONE"
 side="CLIENT"
