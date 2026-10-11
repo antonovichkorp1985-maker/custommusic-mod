@@ -46,17 +46,13 @@ public final class AudioSelfTest {
         line(sb, "Java: " + System.getProperty("java.version") + " | TCCL: "
                 + Thread.currentThread().getContextClassLoader());
 
-        // 1) какие SPI видны через ServiceLoader (именно так их ищет javax.sound)
+        // 1) какие SPI видны через ServiceLoader (именно так их ищет javax.sound).
+        //    Перечисляем устойчиво: битый/незагружаемый провайдер не должен ронять отчёт
+        //    (например, SPI, которому не хватает классов на выделенном сервере).
         line(sb, "-- AudioFileReader (ServiceLoader) --");
-        for (javax.sound.sampled.spi.AudioFileReader r :
-                ServiceLoader.load(javax.sound.sampled.spi.AudioFileReader.class)) {
-            line(sb, "   " + r.getClass().getName() + "  [" + where(r.getClass()) + "]");
-        }
+        listProviders(sb, javax.sound.sampled.spi.AudioFileReader.class);
         line(sb, "-- FormatConversionProvider (ServiceLoader) --");
-        for (javax.sound.sampled.spi.FormatConversionProvider p :
-                ServiceLoader.load(javax.sound.sampled.spi.FormatConversionProvider.class)) {
-            line(sb, "   " + p.getClass().getName() + "  [" + where(p.getClass()) + "]");
-        }
+        listProviders(sb, javax.sound.sampled.spi.FormatConversionProvider.class);
 
         // 2) что реально отдаёт AudioSystem (это то, чем пользуется плеер)
         line(sb, "-- AudioSystem.getAudioFileTypes() --");
@@ -135,6 +131,27 @@ public final class AudioSelfTest {
                     file.getName(), opened.openedBy, seconds, rms, verdict));
         } catch (Throwable t) {
             line(sb, "   " + file.getName() + " -> FAIL " + t);
+        }
+    }
+
+    /** Перечисляет провайдеров SPI, не падая на незагружаемых (ServiceConfigurationError и т.п.). */
+    private static <T> void listProviders(StringBuilder sb, Class<T> type) {
+        try {
+            java.util.Iterator<T> it = ServiceLoader.load(type).iterator();
+            int guard = 0;
+            while (guard++ < 64) {
+                T provider;
+                try {
+                    if (!it.hasNext()) break;
+                    provider = it.next();
+                } catch (Throwable t) {
+                    line(sb, "   !! провайдер не загрузился: " + t);
+                    break;
+                }
+                line(sb, "   " + provider.getClass().getName() + "  [" + where(provider.getClass()) + "]");
+            }
+        } catch (Throwable t) {
+            line(sb, "   !! ServiceLoader: " + t);
         }
     }
 
