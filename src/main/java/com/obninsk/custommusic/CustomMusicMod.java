@@ -1,13 +1,8 @@
 package com.obninsk.custommusic;
 
-import com.obninsk.custommusic.client.ClientCommands;
-import com.obninsk.custommusic.client.ClientEvents;
 import com.obninsk.custommusic.config.ModConfig;
 import com.obninsk.custommusic.music.MusicLibraryManager;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.config.ModConfig.Type;
@@ -27,14 +22,18 @@ public class CustomMusicMod {
 
         modEventBus.addListener(this::setup);
         modEventBus.addListener(this::clientSetup);
-        modEventBus.addListener(ClientEvents::onRegisterKeyMappings);
 
         ModLoadingContext.get().registerConfig(Type.CLIENT, ModConfig.CLIENT_SPEC);
 
-        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> {
-            MinecraftForge.EVENT_BUS.register(ClientEvents.ForgeEvents.class);
-            MinecraftForge.EVENT_BUS.register(ClientCommands.class);
-        });
+        // Клиентские события (регистрация кейбиндов, нажатия клавиш, клиентские команды)
+        // регистрируются аннотациями @Mod.EventBusSubscriber(value = Dist.CLIENT) в классах
+        // ClientEvents и ClientCommands - на выделенном сервере эти классы не загружаются вовсе.
+        //
+        // Раньше здесь были modEventBus.addListener(ClientEvents::onRegisterKeyMappings) и
+        // DistExecutor.unsafeRunWhenOn(...): метод-референс заставлял JVM загрузить ClientEvents
+        // уже в конструкторе мода, а тот транзитивно тянет net.minecraft.client.Options,
+        // которого на сервере нет -> краш "Attempted to load class ... for invalid dist
+        // DEDICATED_SERVER". Поймано запуском dedicated server Forge 1.19.2.
 
         LOGGER.info("CustomMusic mod initialized");
     }
@@ -43,6 +42,9 @@ public class CustomMusicMod {
         LOGGER.info("CustomMusic common setup");
         // библиотеку сканируем только на клиенте (см. clientSetup): на выделенном сервере
         // CLIENT-конфиг не загружен, и музыка там не нужна
+
+        // Диагностика аудио-подсистемы: -Dcustommusic.selftest=/путь/к/папке/с/музыкой
+        event.enqueueWork(com.obninsk.custommusic.music.AudioSelfTest::runIfRequested);
     }
 
     private void clientSetup(final FMLClientSetupEvent event) {

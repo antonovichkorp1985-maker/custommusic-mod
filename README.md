@@ -49,10 +49,10 @@
 Готовый **fat jar** будет в:
 
 ```
-build/libs/custommusic-1.0.0-all.jar
+build/libs/custommusic-1.19.2-1.0.1-all.jar
 ```
 
-Его нужно скопировать в папку модов (`mods/`). **Важно:** использовать именно `custommusic-1.0.0-all.jar`, а не обычный `custommusic-1.0.0.jar`, иначе MP3/FLAC/OGG не заработают.
+Его нужно скопировать в папку модов (`mods/`). **Важно:** использовать именно `custommusic-1.19.2-1.0.1-all.jar`, а не обычный `custommusic-1.0.0.jar`, иначе MP3/FLAC/OGG не заработают.
 
 При первом запуске создаётся папка `custommusic/` рядом с `mods/`. Помести туда музыку и нажми в GUI **Обновить** или перезапусти игру.
 
@@ -75,7 +75,7 @@ build/libs/custommusic-1.0.0-all.jar
 
 ### GitHub (рекомендую сначала)
 
-Самый простой способ — создать репозиторий на GitHub, залить исходники и выпустить Release с `custommusic-1.0.0-all.jar`.
+Самый простой способ — создать репозиторий на GitHub, залить исходники и выпустить Release с `custommusic-1.19.2-1.0.1-all.jar`.
 
 ### CurseForge / Modrinth
 
@@ -91,7 +91,7 @@ build/libs/custommusic-1.0.0-all.jar
 ## FAQ
 
 **Q: Музыка не играет, ошибка "Unsupported audio format"?**
-A: Скорее всего, используется не fat jar. Бери `custommusic-1.0.0-all.jar`.
+A: Скорее всего, используется не fat jar. Бери `custommusic-1.19.2-1.0.1-all.jar`.
 
 **Q: FLAC 96 kHz / 24 bit не играл?**
 A: В текущей версии плеер пытается использовать нативный формат, а если звуковая карта не поддерживает hi-res — даунсэмплит до 48/44.1 kHz 16-bit.

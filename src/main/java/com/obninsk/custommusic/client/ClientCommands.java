@@ -28,6 +28,15 @@ public class ClientCommands {
                     ctx.getSource().sendSuccess(Component.literal("Music folder: " + folder.getAbsolutePath()), false);
                     return 1;
                 }))
+                .then(Commands.literal("selftest").executes(ctx -> {
+                    // отчёт в latest.log: какие SPI видны и какие файлы реально декодируются
+                    String report = com.obninsk.custommusic.music.AudioSelfTest.run(
+                            com.obninsk.custommusic.music.MusicLibraryManager.getInstance().getMusicFolder(), 5);
+                    ctx.getSource().sendSuccess(Component.literal(
+                            "CustomMusic selftest выполнен, подробности в latest.log ("
+                                    + report.lines().count() + " строк)"), false);
+                    return 1;
+                }))
                 .then(Commands.literal("rescan").executes(ctx -> {
                     com.obninsk.custommusic.music.MusicLibraryManager.getInstance().scanAsync()
                             .thenRun(() -> ctx.getSource().sendSuccess(Component.literal("Rescan complete"), false));

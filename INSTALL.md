@@ -3,7 +3,7 @@
 ## Для игрока
 
 1. Установи **Minecraft 1.19.2** и **Forge 43.4.0+**.
-2. Скачай **`custommusic-1.0.0-all.jar`** (именно `-all`, fat jar).
+2. Скачай **`custommusic-1.19.2-1.0.1-all.jar`** (именно `-all`, fat jar).
 3. Закинь его в папку `mods/`.
 4. Запусти игру один раз и закрой.
 5. В корне игры появится папка `custommusic/`.
@@ -28,7 +28,7 @@ cd custommusic-mod
 .\gradlew shadowJar       # Windows PowerShell
 ```
 
-Готовый файл: `build/libs/custommusic-1.0.0-all.jar`.
+Готовый файл: `build/libs/custommusic-1.19.2-1.0.1-all.jar`.
 
 ## Горячие клавиши
 

@@ -9,8 +9,8 @@ that the notices below are preserved.
 | MP3SPI | `com.googlecode.soundlibs:mp3spi:1.9.5.4` | LGPL-2.1 |
 | JLayer | `com.googlecode.soundlibs:jlayer:1.0.1.4` | LGPL-2.1 |
 | Tritonus Share | `com.googlecode.soundlibs:tritonus-share:0.3.7.4` | LGPL-2.1 |
-| JOrbis | `com.googlecode.soundlibs:jorbis:0.0.17.4` | LGPL-2.1 |
-| VorbisSPI | `com.googlecode.soundlibs:vorbisspi:1.0.3.3` | LGPL-2.1 |
+| JOrbis | НЕ бандлится: `org.jcraft:jorbis:0.0.17` поставляет сам Minecraft (compileOnly) | LGPL-2.1 |
+| VorbisSPI | удалён из бандла: на Java 17/21 отдаёт пустой поток; вместо него свой декодер | — |
 | VorbisJava Core | `org.gagravarr:vorbis-java-core:0.8` | Apache-2.0 |
 | JFLAC Codec | `org.jflac:jflac-codec:1.5.2` | LGPL-2.1 |
 | JSE API | `io.github.jseproject:jse-api:1.1.0` | BSD-3-Clause |

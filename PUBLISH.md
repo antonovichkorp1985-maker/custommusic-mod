@@ -17,7 +17,7 @@
 5. Сделай релиз:
    - **Releases** → **Create a new release**.
    - Укажи тег, например `v1.0.0`.
-   - Загрузи `custommusic-1.0.0-all.jar` (можно собрать локально или скачать из артефакта GitHub Actions).
+   - Загрузи `custommusic-1.19.2-1.0.1-all.jar` (можно собрать локально или скачать из артефакта GitHub Actions).
 
 ## 2. CurseForge
 
@@ -25,14 +25,14 @@
 2. Создай проект Minecraft → Mods.
 3. Заполни описание, добавь скриншоты.
 4. **Обязательно** укажи в описании, что мод использует LGPL/Apache/BSD библиотеки (см. `THIRD_PARTY_LICENSES.md`).
-5. Загрузи `custommusic-1.0.0-all.jar`.
+5. Загрузи `custommusic-1.19.2-1.0.1-all.jar`.
 6. Дождись модерации.
 
 ## 3. Modrinth
 
 1. Регистрируйся на https://modrinth.com.
 2. Создай проект, выбери `mod`, версию `1.19.2`, загрузчик `Forge`.
-3. Загрузи `custommusic-1.0.0-all.jar`.
+3. Загрузи `custommusic-1.19.2-1.0.1-all.jar`.
 4. Укажи лицензию MIT и прикрепи `THIRD_PARTY_LICENSES.md`.
 
 ## Важно

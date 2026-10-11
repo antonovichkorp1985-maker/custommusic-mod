@@ -6,7 +6,7 @@ plugins {
     id 'com.github.johnrengelman.shadow' version '8.1.1'
 }
 
-version = mod_version
+version = "${minecraft_version}-${mod_version}"
 group = mod_group_id
 
 base {
@@ -67,7 +67,6 @@ dependencies {
             'com.googlecode.soundlibs:jlayer:1.0.1.4',
             'com.googlecode.soundlibs:tritonus-share:0.3.7.4',
             // OGG Vorbis support
-            'com.googlecode.soundlibs:vorbisspi:1.0.3.3',
             'org.gagravarr:vorbis-java-core:0.8',
             // FLAC support - modern JFLAC with SPI + JSE FLAC SPI
             'org.jflac:jflac-codec:1.5.2',
