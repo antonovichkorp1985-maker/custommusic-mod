@@ -2,6 +2,7 @@ package com.obninsk.custommusic.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.obninsk.custommusic.music.*;
+import com.obninsk.custommusic.util.Texts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -42,7 +43,7 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
     private int colTop, colBottom, leftX, rightX, colW, midGap = 6;
 
     public FolderBrowserScreen() {
-        super(Component.literal("Custom Music - Папки"));
+        super(Texts.tc("custommusic.title.folders"));
         this.library = MusicLibraryManager.getInstance();
         this.playlistManager = PlaylistManager.getInstance();
         this.playerManager = AudioPlayerManager.getInstance();
@@ -63,10 +64,10 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         int searchW = Math.min(180, this.width / 3);
         searchBox = new EditBox(this.font, MARGIN, MARGIN, searchW, 16, Component.literal("Search"));
         searchBox.setValue("");
-        searchBox.setSuggestion("Поиск по файлам...");
+        searchBox.setSuggestion(Texts.tr("custommusic.search.files_placeholder"));
         searchBox.setResponder(s -> {
             if (s != null && !s.isEmpty()) searchBox.setSuggestion(null);
-            else searchBox.setSuggestion("Поиск по файлам...");
+            else searchBox.setSuggestion(Texts.tr("custommusic.search.files_placeholder"));
             filterTracks();
         });
         addRenderableWidget(searchBox);
@@ -75,8 +76,8 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         int topBtnH = 16;
         int topY = MARGIN;
         addRenderableWidget(new Button(this.width - (topBtnW*2 + MARGIN + 6) - topBtnW - 6, topY, topBtnW, topBtnH,
-                Component.literal("Обновить"), b -> {
-            setStatus("Сканирование...");
+                Texts.tc("custommusic.btn.refresh"), b -> {
+            setStatus(Texts.tr("custommusic.status.scanning_short"));
             library.scanAsync().thenRun(() -> {
                 Minecraft.getInstance().execute(() -> {
                     rootNode = library.getFolderTree();
@@ -86,16 +87,16 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
                         else currentNode = rootNode;
                     } else currentNode = rootNode;
                     refreshCurrentFolder();
-                    setStatus("Найдено " + library.getAllTracks().size() + " треков");
+                    setStatus(Texts.tr("custommusic.status.found", library.getAllTracks().size()));
                 });
             });
         }));
         addRenderableWidget(new Button(this.width - (topBtnW + MARGIN + 4), topY, topBtnW, topBtnH,
-                Component.literal("Папка"), b -> {
+                Texts.tc("custommusic.btn.folder"), b -> {
             try {
                 net.minecraft.Util.getPlatform().openUri(library.getMusicFolder().toURI());
             } catch (Exception e) {
-                setStatus("Папка: " + library.getMusicFolder().getAbsolutePath());
+                setStatus(Texts.tr("custommusic.status.folder", library.getMusicFolder().getAbsolutePath()));
             }
         }));
 
@@ -103,12 +104,12 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         addRenderableWidget(new Button(volX, topY, 28, topBtnH, Component.literal("-"), b -> {
             float v = playerManager.getVolume() - 0.1f;
             playerManager.setVolume(v);
-            setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume()*100)));
+            setStatus(String.format(Texts.tr("custommusic.status.volume"), (int)(playerManager.getVolume()*100)));
         }));
         addRenderableWidget(new Button(volX + 30, topY, 28, topBtnH, Component.literal("+"), b -> {
             float v = playerManager.getVolume() + 0.1f;
             playerManager.setVolume(v);
-            setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume()*100)));
+            setStatus(String.format(Texts.tr("custommusic.status.volume"), (int)(playerManager.getVolume()*100)));
         }));
 
         int btnW = 62;
@@ -118,14 +119,14 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         int startX = (this.width - totalW)/2;
         if (startX < MARGIN) startX = MARGIN;
 
-        addRenderableWidget(new Button(startX, bottomY, btnW, btnH, Component.literal("Вверх"), b -> {
+        addRenderableWidget(new Button(startX, bottomY, btnW, btnH, Texts.tc("custommusic.btn.up"), b -> {
             if (currentNode != null && currentNode.getParent() != null) {
                 currentNode = currentNode.getParent();
                 refreshCurrentFolder();
             }
         }));
         playPauseButton = addRenderableWidget(new Button(startX + btnW + gap, bottomY, btnW, btnH,
-                Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? "Пауза" : "Играть"), b -> {
+                Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? Texts.tr("custommusic.btn.pause") : Texts.tr("custommusic.btn.play")), b -> {
             if (playerManager.isPlaying()) {
                 playerManager.togglePause();
                 updatePlayPauseButton();
@@ -133,24 +134,24 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
                 Track cur = playlistManager.getCurrentTrack();
                 if (cur != null) playerManager.play(cur);
                 else if (!filteredTracks.isEmpty()) playTrack(filteredTracks.get(0));
-                else setStatus("Нет треков");
+                else setStatus(Texts.tr("custommusic.status.no_tracks"));
             }
         }));
-        addRenderableWidget(new Button(startX + (btnW+gap)*2, bottomY, btnW, btnH, Component.literal("Далее >>"), b -> {
+        addRenderableWidget(new Button(startX + (btnW+gap)*2, bottomY, btnW, btnH, Texts.tc("custommusic.btn.next"), b -> {
             Track next = playlistManager.next();
             if (next != null) playerManager.play(next);
-            else setStatus("Конец очереди");
+            else setStatus(Texts.tr("custommusic.status.queue_end"));
         }));
         Button modeBtn = addRenderableWidget(new Button(startX + (btnW+gap)*3, bottomY, btnW, btnH,
                 Component.literal(playlistManager.getPlayMode().getDisplayName()), b -> {
             PlayMode nextMode = playlistManager.getPlayMode().next();
             playlistManager.setPlayMode(nextMode);
             b.setMessage(Component.literal(nextMode.getDisplayName()));
-            setStatus("Режим: " + nextMode.getDisplayName());
+            setStatus(Texts.tr("custommusic.status.mode", nextMode.getDisplayName()));
         }));
         modeBtn.setMessage(Component.literal(playlistManager.getPlayMode().getDisplayName()));
 
-        addRenderableWidget(new Button(MARGIN, bottomY, 60, btnH, Component.literal("Артисты"), b -> {
+        addRenderableWidget(new Button(MARGIN, bottomY, 60, btnH, Texts.tc("custommusic.btn.artists"), b -> {
             Minecraft.getInstance().setScreen(new MusicPlayerScreen());
         }));
 
@@ -218,7 +219,7 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         if (recursive) {
             queue = currentNode.getAllTracksRecursive();
             queue.sort((a,b) -> a.getFile().getAbsolutePath().compareToIgnoreCase(b.getFile().getAbsolutePath()));
-            setStatus("Рекурсивно из " + currentNode.getName() + " (" + queue.size() + ")");
+            setStatus(Texts.tr("custommusic.folder.recursive", currentNode.getName() + " (" + queue.size() + ")"));
         } else {
             queue = new ArrayList<>(filteredTracks);
         }
@@ -235,13 +236,13 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         super.render(poseStack, mouseX, mouseY, partialTicks);
         String path = currentNode != null ? currentNode.getRelativePath(library.getMusicFolder()) : "/";
         if (path.isEmpty()) path = "/";
-        String breadcrumb = "Папка: " + path + "  [" + currentNode.getTotalTrackCountRecursive() + " треков]";
+        String breadcrumb = Texts.tr("custommusic.folder.header", path, currentNode.getTotalTrackCountRecursive());
         if (font.width(breadcrumb) > width - 200) breadcrumb = font.plainSubstrByWidth(breadcrumb, width - 210) + "...";
         drawString(poseStack, font, breadcrumb, MARGIN, MARGIN + 20, 0xFFFFFF);
         Track now = playerManager.getNowPlaying();
         String nowText = now != null ?
-                (playerManager.isPaused() ? "[Пауза] " : playerManager.isPlaying() ? "[Играет] " : "[Стоп] ") + now.getFile().getName() + " | " + now.getDurationFormatted()
-                : "Нет воспроизведения.";
+                (playerManager.isPaused() ? Texts.tr("custommusic.status.state_pause") : playerManager.isPlaying() ? Texts.tr("custommusic.status.state_play") : Texts.tr("custommusic.status.state_stop")) + now.getFile().getName() + " | " + now.getDurationFormatted()
+                : Texts.tr("custommusic.status.no_playback");
         int maxNow = width - 20;
         if (font.width(nowText) > maxNow) nowText = font.plainSubstrByWidth(nowText, maxNow - 10) + "...";
         drawString(poseStack, font, nowText, MARGIN, MARGIN + 32, 0x55FF55);
@@ -250,13 +251,13 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
         }
         fill(poseStack, leftX -1, colTop -1, leftX + colW -1, colBottom, 0xAA000000);
         fill(poseStack, rightX -1, colTop -1, Math.min(rightX + colW -1, width - MARGIN), colBottom, 0xAA000000);
-        String leftHeader = "Папки (" + currentSubfolders.size() + ")";
-        if (currentNode != null && currentNode.getParent() != null) leftHeader += " [.. вверх]";
+        String leftHeader = Texts.tr("custommusic.header.folders", currentSubfolders.size());
+        if (currentNode != null && currentNode.getParent() != null) leftHeader += Texts.tr("custommusic.folder.up_hint");
         drawString(poseStack, font, leftHeader, leftX +2, colTop - 12 +2, 0xAAAAFF);
-        drawString(poseStack, font, "Треки (" + filteredTracks.size() + "/" + currentTracks.size() + ") [Shift+клик=рекурсивно]", rightX +2, colTop -12 +2, 0xAAFFAA);
+        drawString(poseStack, font, Texts.tr("custommusic.header.tracks_both", filteredTracks.size(), currentTracks.size()), rightX +2, colTop -12 +2, 0xAAFFAA);
         renderFolderList(poseStack, leftX, colTop, colW, colBottom - colTop, mouseX, mouseY);
         renderTrackList(poseStack, rightX, colTop, colW, colBottom - colTop, mouseX, mouseY);
-        String volText = String.format("Громк %d%%", (int)(playerManager.getVolume()*100));
+        String volText = String.format(Texts.tr("custommusic.status.volume_short"), (int)(playerManager.getVolume()*100));
         drawString(poseStack, font, volText, MARGIN + 220, MARGIN + 4, 0xAAAAAA);
     }
 
@@ -271,7 +272,7 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
             if (rowY + ROW_HEIGHT > colBottom) break;
             boolean isUp = (currentNode != null && currentNode.getParent() != null && idx == 0);
             String name;
-            if (isUp) name = ".. (Вверх к " + currentNode.getParent().getName() + ")";
+            if (isUp) name = Texts.tr("custommusic.folder.up_to", currentNode.getParent().getName() + ")");
             else {
                 int folderIdx = idx - (currentNode != null && currentNode.getParent() != null ? 1 : 0);
                 FolderNode fn = currentSubfolders.get(folderIdx);
@@ -348,14 +349,14 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
     }
 
     private void updatePlayPauseButton() {
-        if (playPauseButton != null) playPauseButton.setMessage(Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? "Пауза" : "Играть"));
+        if (playPauseButton != null) playPauseButton.setMessage(Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? Texts.tr("custommusic.btn.pause") : Texts.tr("custommusic.btn.play")));
     }
     private void setStatus(String msg) { statusMessage = msg; statusMessageTime = System.currentTimeMillis(); }
-    @Override public void onTrackStarted(Track track) { Minecraft.getInstance().execute(() -> { setStatus("Играет: " + track.getFile().getName()); updatePlayPauseButton(); }); }
+    @Override public void onTrackStarted(Track track) { Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.playing", track.getFile().getName())); updatePlayPauseButton(); }); }
     @Override public void onTrackFinished(Track track) { Minecraft.getInstance().execute(this::updatePlayPauseButton); }
-    @Override public void onError(Track track, String error) { Minecraft.getInstance().execute(() -> setStatus("Ошибка: " + error)); }
-    @Override public void onPaused(Track track) { Minecraft.getInstance().execute(() -> { setStatus("Пауза"); updatePlayPauseButton(); }); }
-    @Override public void onResumed(Track track) { Minecraft.getInstance().execute(() -> { setStatus("Продолжение"); updatePlayPauseButton(); }); }
+    @Override public void onError(Track track, String error) { Minecraft.getInstance().execute(() -> setStatus(Texts.tr("custommusic.status.error", error))); }
+    @Override public void onPaused(Track track) { Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.paused")); updatePlayPauseButton(); }); }
+    @Override public void onResumed(Track track) { Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.resumed")); updatePlayPauseButton(); }); }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { playerManager.setListener(null); super.onClose(); }
 }

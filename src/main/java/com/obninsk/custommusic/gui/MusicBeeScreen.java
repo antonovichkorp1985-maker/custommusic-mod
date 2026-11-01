@@ -2,6 +2,7 @@ package com.obninsk.custommusic.gui;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.obninsk.custommusic.music.*;
+import com.obninsk.custommusic.util.Texts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -88,7 +89,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     private long statusMessageTime = 0;
 
     public MusicBeeScreen() {
-        super(Component.literal("Custom Music — MusicBee"));
+        super(Texts.tc("custommusic.title"));
         this.library = MusicLibraryManager.getInstance();
         this.playlistManager = PlaylistManager.getInstance();
         this.playerManager = AudioPlayerManager.getInstance();
@@ -117,25 +118,25 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         refreshDisplayedTracks();
 
         if (library.isScanning()) {
-            setStatus("Сканирование библиотеки...");
+            setStatus(Texts.tr("custommusic.status.scanning"));
         } else if (displayedTracks.isEmpty()) {
-            setStatus("Нет треков. Нажмите Обновить");
+            setStatus(Texts.tr("custommusic.status.no_tracks_refresh"));
         }
 
         // Top bar widgets
         int topY = (TOP_BAR_H - 16) / 2;
         searchBox = new EditBox(this.font, MARGIN, topY, Math.min(150, leftPanelW - MARGIN * 2 - 50), 16, Component.literal("Search"));
         searchBox.setValue("");
-        searchBox.setSuggestion("Поиск...");
+        searchBox.setSuggestion(Texts.tr("custommusic.search.placeholder"));
         searchBox.setResponder(s -> {
             if (s != null && !s.isEmpty()) searchBox.setSuggestion(null);
-            else searchBox.setSuggestion("Поиск...");
+            else searchBox.setSuggestion(Texts.tr("custommusic.search.placeholder"));
             refreshDisplayedTracks();
         });
         addRenderableWidget(searchBox);
 
         int clearX = MARGIN + searchBox.getWidth() + 2;
-        addRenderableWidget(new Button(clearX, topY, 44, 16, Component.literal("Сброс"), b -> {
+        addRenderableWidget(new Button(clearX, topY, 44, 16, Texts.tc("custommusic.btn.reset"), b -> {
             searchBox.setValue("");
             refreshDisplayedTracks();
         }));
@@ -143,17 +144,17 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         int btnH = 16;
         int btnY = topY;
         int x = leftPanelW + MARGIN;
-        addRenderableWidget(new Button(x, btnY, 50, btnH, Component.literal("Папки"), b -> setViewMode(ViewMode.FOLDERS)));
+        addRenderableWidget(new Button(x, btnY, 50, btnH, Texts.tc("custommusic.btn.folders"), b -> setViewMode(ViewMode.FOLDERS)));
         x += 54;
-        addRenderableWidget(new Button(x, btnY, 60, btnH, Component.literal("Артисты"), b -> setViewMode(ViewMode.ARTISTS)));
+        addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.artists"), b -> setViewMode(ViewMode.ARTISTS)));
         x += 64;
-        addRenderableWidget(new Button(x, btnY, 60, btnH, Component.literal("Альбомы"), b -> setViewMode(ViewMode.ALBUMS)));
+        addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.albums"), b -> setViewMode(ViewMode.ALBUMS)));
         x += 64;
-        addRenderableWidget(new Button(x, btnY, 50, btnH, Component.literal("Все"), b -> setViewMode(ViewMode.ALL)));
+        addRenderableWidget(new Button(x, btnY, 50, btnH, Texts.tc("custommusic.btn.all"), b -> setViewMode(ViewMode.ALL)));
         x += 54 + 10;
-        addRenderableWidget(new Button(x, btnY, 60, btnH, Component.literal("Обновить"), b -> rescan()));
+        addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.refresh"), b -> rescan()));
         x += 64;
-        addRenderableWidget(new Button(x, btnY, 60, btnH, Component.literal("Папка"), b -> openMusicFolder()));
+        addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.folder"), b -> openMusicFolder()));
 
         // Bottom bar widgets
         int by = this.height - BOTTOM_BAR_H + (BOTTOM_BAR_H - 20) / 2;
@@ -219,11 +220,11 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     private void buildTree() {
         String prevPath = selectedNode != null ? getNodePath(selectedNode) : null;
 
-        rootNode = new TreeNode("Музыка", null);
+        rootNode = new TreeNode(Texts.tr("custommusic.tree.root"), null);
         rootNode.isSection = true;
         rootNode.trackCount = library.getAllTracks().size();
 
-        TreeNode allTracks = new TreeNode("Все треки", rootNode);
+        TreeNode allTracks = new TreeNode(Texts.tr("custommusic.view.all_tracks"), rootNode);
         allTracks.isAllTracks = true;
         allTracks.trackCount = library.getAllTracks().size();
         rootNode.addChild(allTracks);
@@ -232,7 +233,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         if (viewMode == ViewMode.FOLDERS || viewMode == ViewMode.ALL) {
             FolderNode folderRoot = library.getFolderTree();
             if (folderRoot != null) {
-                TreeNode folders = new TreeNode("Папки", rootNode);
+                TreeNode folders = new TreeNode(Texts.tr("custommusic.btn.folders"), rootNode);
                 folders.isSection = true;
                 folders.trackCount = folderRoot.getTotalTrackCountRecursive();
                 rootNode.addChild(folders);
@@ -243,7 +244,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         }
 
         if (viewMode == ViewMode.ARTISTS || viewMode == ViewMode.ALL) {
-            TreeNode artists = new TreeNode("Исполнители", rootNode);
+            TreeNode artists = new TreeNode(Texts.tr("custommusic.list.artists"), rootNode);
             artists.isSection = true;
             rootNode.addChild(artists);
             for (String name : library.getArtistNamesSorted()) {
@@ -257,7 +258,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         }
 
         if (viewMode == ViewMode.ALBUMS || viewMode == ViewMode.ALL) {
-            TreeNode albums = new TreeNode("Альбомы", rootNode);
+            TreeNode albums = new TreeNode(Texts.tr("custommusic.list.albums"), rootNode);
             albums.isSection = true;
             rootNode.addChild(albums);
             for (String name : library.getAlbumNames()) {
@@ -401,11 +402,11 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     // ==================== Actions ====================
 
     private void rescan() {
-        setStatus("Сканирование...");
+        setStatus(Texts.tr("custommusic.status.scanning_short"));
         library.scanAsync().thenRun(() -> Minecraft.getInstance().execute(() -> {
             buildTree();
             refreshDisplayedTracks();
-            setStatus("Найдено " + library.getAllTracks().size() + " треков");
+            setStatus(Texts.tr("custommusic.status.found", library.getAllTracks().size()));
         }));
     }
 
@@ -413,7 +414,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         try {
             net.minecraft.Util.getPlatform().openUri(library.getMusicFolder().toURI());
         } catch (Exception e) {
-            setStatus("Папка: " + library.getMusicFolder().getAbsolutePath());
+            setStatus(Texts.tr("custommusic.status.folder", library.getMusicFolder().getAbsolutePath()));
         }
     }
 
@@ -429,32 +430,32 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             Track cur = playlistManager.getCurrentTrack();
             if (cur != null) playerManager.play(cur);
             else if (!displayedTracks.isEmpty()) playTrack(displayedTracks.get(0), 0);
-            else setStatus("Нет треков");
+            else setStatus(Texts.tr("custommusic.status.no_tracks"));
         }
     }
 
     private void nextTrack() {
         Track next = playlistManager.next();
         if (next != null) playerManager.play(next);
-        else setStatus("Конец очереди");
+        else setStatus(Texts.tr("custommusic.status.queue_end"));
     }
 
     private void prevTrack() {
         Track prev = playlistManager.previous();
         if (prev != null) playerManager.play(prev);
-        else setStatus("Нет предыдущего");
+        else setStatus(Texts.tr("custommusic.status.no_prev"));
     }
 
     private void cycleMode() {
         PlayMode next = playlistManager.getPlayMode().next();
         playlistManager.setPlayMode(next);
         if (modeButton != null) modeButton.setMessage(Component.literal(next.getDisplayName()));
-        setStatus("Режим: " + next.getDisplayName());
+        setStatus(Texts.tr("custommusic.status.mode", next.getDisplayName()));
     }
 
     private void changeVolume(float delta) {
         playerManager.setVolume(playerManager.getVolume() + delta);
-        setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume() * 100)));
+        setStatus(String.format(Texts.tr("custommusic.status.volume"), (int)(playerManager.getVolume() * 100)));
     }
 
     // ==================== Rendering ====================
@@ -494,7 +495,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     private void renderTopBar(PoseStack ps, int mx, int my) {
         fill(ps, 0, 0, this.width, TOP_BAR_H, C_HEADER);
         fill(ps, 0, TOP_BAR_H - 1, this.width, TOP_BAR_H, C_BORDER);
-        String title = "Custom Music — MusicBee";
+        String title = Texts.tr("custommusic.title");
         drawString(ps, font, title, this.width / 2 - font.width(title) / 2, 9, C_ACCENT);
     }
 
@@ -506,7 +507,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
 
         // Header
         fill(ps, x, y, x + w, y + HEADER_H, C_HEADER);
-        drawString(ps, font, "Библиотека", x + 4, y + 3, C_TEXT);
+        drawString(ps, font, Texts.tr("custommusic.panel.library"), x + 4, y + 3, C_TEXT);
         y += HEADER_H;
         h -= HEADER_H;
 
@@ -566,20 +567,20 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         fill(ps, x + 6, y + 6, x + 44, y + 44, 0xFF333333);
         drawString(ps, font, "♪", x + 18, y + 16, C_ACCENT);
 
-        String header = selectedNode != null ? selectedNode.name : "Все треки";
+        String header = selectedNode != null ? selectedNode.name : Texts.tr("custommusic.view.all_tracks");
         String searchText = (searchBox != null && !searchBox.getValue().isBlank())
-                ? " [Поиск: \"" + searchBox.getValue() + "\"]" : "";
-        String stats = String.format("%d треков · %s%s",
+                ? Texts.tr("custommusic.status.search_indicator", searchBox.getValue()) : "";
+        String stats = String.format(Texts.tr("custommusic.status.stats"),
                 displayedTracks.size(),
                 library.getDurationFormatted(displayedTracks.stream().mapToLong(Track::getDurationSeconds).sum()),
                 searchText);
         drawString(ps, font, header, x + 50, y + 10, 0xFFFFFFFF);
         drawString(ps, font, stats, x + 50, y + 24, C_TEXT_DIM);
-        String viewText = "Вид: " + switch (viewMode) {
-            case FOLDERS -> "Папки";
-            case ARTISTS -> "Артисты";
-            case ALBUMS -> "Альбомы";
-            case ALL -> "Все";
+        String viewText = Texts.tr("custommusic.status.view") + switch (viewMode) {
+            case FOLDERS -> Texts.tr("custommusic.btn.folders");
+            case ARTISTS -> Texts.tr("custommusic.btn.artists");
+            case ALBUMS -> Texts.tr("custommusic.btn.albums");
+            case ALL -> Texts.tr("custommusic.btn.all");
         };
         drawString(ps, font, viewText, x + 50, y + 38, C_TEXT_DIM);
     }
@@ -638,15 +639,15 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
 
     private record ColumnDef(SortColumn col, String label, int minW, int weight) {}
     private static final ColumnDef[] COLUMNS = {
-            new ColumnDef(SortColumn.TRACK, "№", 28, 0),
-            new ColumnDef(SortColumn.TITLE, "Название", 120, 3),
-            new ColumnDef(SortColumn.ARTIST, "Исполнитель", 90, 2),
-            new ColumnDef(SortColumn.FOLDER, "Папка", 70, 1),
-            new ColumnDef(SortColumn.ALBUM, "Альбом", 90, 2),
-            new ColumnDef(SortColumn.YEAR, "Год", 36, 0),
+            new ColumnDef(SortColumn.TRACK, Texts.tr("custommusic.col.track"), 28, 0),
+            new ColumnDef(SortColumn.TITLE, Texts.tr("custommusic.col.title"), 120, 3),
+            new ColumnDef(SortColumn.ARTIST, Texts.tr("custommusic.col.artist"), 90, 2),
+            new ColumnDef(SortColumn.FOLDER, Texts.tr("custommusic.col.folder"), 70, 1),
+            new ColumnDef(SortColumn.ALBUM, Texts.tr("custommusic.col.album"), 90, 2),
+            new ColumnDef(SortColumn.YEAR, Texts.tr("custommusic.col.year"), 36, 0),
             new ColumnDef(SortColumn.RATING, "★", 40, 0),
-            new ColumnDef(SortColumn.TIME, "Время", 48, 0),
-            new ColumnDef(SortColumn.FORMAT, "Формат", 50, 0)
+            new ColumnDef(SortColumn.TIME, Texts.tr("custommusic.col.time"), 48, 0),
+            new ColumnDef(SortColumn.FORMAT, Texts.tr("custommusic.col.format"), 50, 0)
     };
 
     private int[] computeColumnWidths(int totalW) {
@@ -693,7 +694,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
 
         // Now playing queue
         fill(ps, x, y, x + w, y + HEADER_H, C_HEADER);
-        drawString(ps, font, "Очередь", x + 4, y + 3, C_TEXT);
+        drawString(ps, font, Texts.tr("custommusic.panel.queue"), x + 4, y + 3, C_TEXT);
         y += HEADER_H;
         int qh = queueH - HEADER_H;
         fill(ps, x, y, x + w, y + qh, C_ROW_ODD);
@@ -720,7 +721,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         // Track info
         y = infoY;
         fill(ps, x, y, x + w, y + HEADER_H, C_HEADER);
-        drawString(ps, font, "О треке", x + 4, y + 3, C_TEXT);
+        drawString(ps, font, Texts.tr("custommusic.panel.about"), x + 4, y + 3, C_TEXT);
         y += HEADER_H;
         int infoH = rightH - queueH - GAP - HEADER_H;
         fill(ps, x, y, x + w, y + infoH, C_ROW_ODD);
@@ -741,7 +742,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             if (now.getBitrate() > 0) meta += " · " + now.getBitrate() + "kbps";
             drawCentered(ps, meta, x + w / 2, ty, C_TEXT_DIM, w - 8);
         } else {
-            drawCentered(ps, "Ничего не играет", x + w / 2, y + infoH / 2, C_TEXT_DIM, w - 8);
+            drawCentered(ps, Texts.tr("custommusic.status.nothing_playing"), x + w / 2, y + infoH / 2, C_TEXT_DIM, w - 8);
         }
     }
 
@@ -756,7 +757,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         fill(ps, 0, y, this.width, y + 1, C_BORDER);
 
         Track now = playerManager.getNowPlaying();
-        String trackLine = now != null ? now.getArtist() + " - " + now.getTitle() : "Нет воспроизведения";
+        String trackLine = now != null ? now.getArtist() + " - " + now.getTitle() : Texts.tr("custommusic.status.no_playback");
         drawString(ps, font, trackLine, 260, y + 10, now != null ? C_GREEN : C_TEXT_DIM);
 
         // Progress bar
@@ -772,7 +773,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             drawString(ps, font, time, px + pw + 6, py - 2, C_TEXT);
         }
 
-        String vol = String.format("Громк: %d%%", (int)(playerManager.getVolume() * 100));
+        String vol = String.format(Texts.tr("custommusic.status.volume_short"), (int)(playerManager.getVolume() * 100));
         drawString(ps, font, vol, this.width - 90, y + 10, C_TEXT_DIM);
     }
 
@@ -861,7 +862,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
                     float ratio = (float) (mx - px) / (float) pw;
                     long target = (long) (ratio * now.getDurationSeconds());
                     playerManager.seekTo(target);
-                    setStatus("Перемотка на " + formatTime(target));
+                    setStatus(Texts.tr("custommusic.status.seek", formatTime(target)));
                 }
                 return true;
             }
@@ -933,13 +934,13 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         Minecraft.getInstance().execute(this::updateButtons);
     }
     @Override public void onError(Track track, String error) {
-        Minecraft.getInstance().execute(() -> setStatus("Ошибка: " + error));
+        Minecraft.getInstance().execute(() -> setStatus(Texts.tr("custommusic.status.error", error)));
     }
     @Override public void onPaused(Track track) {
-        Minecraft.getInstance().execute(() -> { setStatus("Пауза"); updateButtons(); });
+        Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.paused")); updateButtons(); });
     }
     @Override public void onResumed(Track track) {
-        Minecraft.getInstance().execute(() -> { setStatus("Продолжение"); updateButtons(); });
+        Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.resumed")); updateButtons(); });
     }
     @Override
     public void onLibraryUpdated() {
@@ -948,9 +949,9 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
                 buildTree();
                 refreshDisplayedTracks();
                 if (displayedTracks.isEmpty()) {
-                    setStatus("Библиотека пуста");
+                    setStatus(Texts.tr("custommusic.status.library_empty"));
                 } else {
-                    setStatus("Библиотека обновлена: " + library.getAllTracks().size() + " треков");
+                    setStatus(Texts.tr("custommusic.status.library_updated", library.getAllTracks().size()));
                 }
             });
         }
