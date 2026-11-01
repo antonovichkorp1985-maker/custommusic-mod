@@ -41,9 +41,8 @@ public class ClientCommands {
                     // покажет в latest.log, какие SPI видны и какие форматы реально декодируются
                     String report = com.obninsk.custommusic.music.AudioSelfTest.run(
                             MusicLibraryManager.getInstance().getMusicFolder(), 5);
-                    ctx.getSource().sendSuccess(() -> Component.literal(
-                            "CustomMusic selftest выполнен, подробности в latest.log ("
-                                    + report.lines().count() + " строк)"), false);
+                    ctx.getSource().sendSuccess(() -> Component.translatable(
+                            "custommusic.cmd.selftest", report.lines().count()), false);
                     return 1;
                 }))
                 .then(Commands.literal("rescan").executes(ctx -> {

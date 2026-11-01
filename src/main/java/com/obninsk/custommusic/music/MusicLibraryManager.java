@@ -1,6 +1,7 @@
 package com.obninsk.custommusic.music;
 
 import com.obninsk.custommusic.CustomMusicMod;
+import com.obninsk.custommusic.util.Texts;
 import com.obninsk.custommusic.config.ModConfig;
 import net.neoforged.fml.loading.FMLPaths;
 
@@ -67,13 +68,7 @@ public class MusicLibraryManager {
             try {
                 File readme = new File(musicFolder, "README.txt");
                 if (!readme.exists()) {
-                    String txt = """
-                            Поместите сюда свою музыку:
-                            - Поддерживаются mp3, wav, flac, ogg, dsf (экспериментально)
-                            - Можно создавать подпапки: Artist/Album/track.mp3
-                            - Имена файлов могут быть в формате "Artist - Album - Title.mp3"
-                            После добавления нажмите "Обновить" в интерфейсе плеера или перезапустите игру.
-                            """;
+                    String txt = Texts.tr("custommusic.readme.text");
                     java.nio.file.Files.writeString(readme.toPath(), txt);
                 }
             } catch (Exception e) {

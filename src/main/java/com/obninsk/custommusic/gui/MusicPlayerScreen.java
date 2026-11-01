@@ -2,6 +2,7 @@ package com.obninsk.custommusic.gui;
 
 import net.minecraft.client.gui.GuiGraphics;
 import com.obninsk.custommusic.music.*;
+import com.obninsk.custommusic.util.Texts;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
@@ -62,10 +63,10 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         int searchW = Math.min(160, this.width / 3 - 10);
         searchBox = new EditBox(this.font, MARGIN, MARGIN, searchW, 16, Component.literal("Search"));
         searchBox.setValue("");
-        searchBox.setSuggestion("Поиск...");
+        searchBox.setSuggestion(Texts.tr("custommusic.search.placeholder"));
         searchBox.setResponder(s -> {
             if (s != null && !s.isEmpty()) searchBox.setSuggestion(null);
-            else searchBox.setSuggestion("Поиск...");
+            else searchBox.setSuggestion(Texts.tr("custommusic.search.placeholder"));
             filterTracks();
         });
         addRenderableWidget(searchBox);
@@ -74,21 +75,21 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         int topBtnH = 16;
         int topY = MARGIN;
         addRenderableWidget(GuiWidgets.button(this.width - (topBtnW*2 + MARGIN + 4) - topBtnW - 4, topY, topBtnW, topBtnH,
-                Component.literal("Обновить"), b -> {
-            setStatus("Сканирование...");
+                Texts.tc("custommusic.btn.refresh"), b -> {
+            setStatus(Texts.tr("custommusic.status.scanning_short"));
             library.scanAsync().thenRun(() -> {
                 Minecraft.getInstance().execute(() -> {
                     refreshLists();
-                    setStatus("Найдено " + library.getAllTracks().size() + " треков");
+                    setStatus(Texts.tr("custommusic.status.found", library.getAllTracks().size()));
                 });
             });
         }));
         addRenderableWidget(GuiWidgets.button(this.width - (topBtnW + MARGIN + 2), topY, topBtnW, topBtnH,
-                Component.literal("Папка"), b -> {
+                Texts.tc("custommusic.btn.folder"), b -> {
             try {
                 net.minecraft.Util.getPlatform().openUri(library.getMusicFolder().toURI());
             } catch (Exception e) {
-                setStatus("Папка: " + library.getMusicFolder().getAbsolutePath());
+                setStatus(Texts.tr("custommusic.status.folder", library.getMusicFolder().getAbsolutePath()));
             }
         }));
 
@@ -104,7 +105,7 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
             setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume()*100)));
         }));
         // Кнопка переключения в режим папок
-        addRenderableWidget(GuiWidgets.button(volX + 62, topY, 50, topBtnH, Component.literal("Папки"), b -> {
+        addRenderableWidget(GuiWidgets.button(volX + 62, topY, 50, topBtnH, Texts.tc("custommusic.btn.folders"), b -> {
             Minecraft.getInstance().setScreen(new FolderBrowserScreen());
         }));
 
@@ -115,13 +116,13 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         int startX = (this.width - totalW)/2;
         if (startX < MARGIN) startX = MARGIN;
 
-        addRenderableWidget(GuiWidgets.button(startX, bottomY, btnW, btnH, Component.literal("<< Назад"), b -> {
+        addRenderableWidget(GuiWidgets.button(startX, bottomY, btnW, btnH, Texts.tc("custommusic.btn.back"), b -> {
             Track prev = playlistManager.previous();
             if (prev != null) playerManager.play(prev);
-            else setStatus("Нет предыдущего");
+            else setStatus(Texts.tr("custommusic.status.no_prev"));
         }));
         playPauseButton = addRenderableWidget(GuiWidgets.button(startX + btnW + gap, bottomY, btnW, btnH,
-                Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? "Пауза" : "Играть"), b -> {
+                Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? Texts.tr("custommusic.btn.pause") : Texts.tr("custommusic.btn.play")), b -> {
             if (playerManager.isPlaying()) {
                 playerManager.togglePause();
                 updatePlayPauseButton();
@@ -129,13 +130,13 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
                 Track cur = playlistManager.getCurrentTrack();
                 if (cur != null) playerManager.play(cur);
                 else if (!trackDisplay.isEmpty()) playTrack(trackDisplay.get(0));
-                else setStatus("Нет треков");
+                else setStatus(Texts.tr("custommusic.status.no_tracks"));
             }
         }));
-        addRenderableWidget(GuiWidgets.button(startX + (btnW+gap)*2, bottomY, btnW, btnH, Component.literal("Далее >>"), b -> {
+        addRenderableWidget(GuiWidgets.button(startX + (btnW+gap)*2, bottomY, btnW, btnH, Texts.tc("custommusic.btn.next"), b -> {
             Track next = playlistManager.next();
             if (next != null) playerManager.play(next);
-            else setStatus("Конец очереди");
+            else setStatus(Texts.tr("custommusic.status.queue_end"));
         }));
         Button modeBtn = addRenderableWidget(GuiWidgets.button(startX + (btnW+gap)*3, bottomY, btnW, btnH,
                 Component.literal(playlistManager.getPlayMode().getDisplayName()), b -> {
@@ -170,10 +171,10 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
 
     private void refreshLists() {
         artistDisplay.clear();
-        artistDisplay.add("[Все исполнители]");
+        artistDisplay.add(Texts.tr("custommusic.filter.artists_all"));
         artistDisplay.addAll(library.getArtistNamesSorted());
         albumDisplay.clear();
-        albumDisplay.add("[Все альбомы]");
+        albumDisplay.add(Texts.tr("custommusic.filter.albums_all"));
         if (selectedArtist != null) {
             for (var album : library.getAlbumsForArtist(selectedArtist)) {
                 albumDisplay.add(album.getName());
@@ -225,10 +226,10 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         Track now = playerManager.getNowPlaying();
         String nowText;
         if (now != null) {
-            String state = playerManager.isPaused() ? "[Пауза] " : playerManager.isPlaying() ? "[Играет] " : "[Стоп] ";
+            String state = playerManager.isPaused() ? Texts.tr("custommusic.status.state_pause") : playerManager.isPlaying() ? Texts.tr("custommusic.status.state_play") : Texts.tr("custommusic.status.state_stop");
             nowText = state + now.getArtist() + " - " + now.getTitle() + " | " + now.getAlbum() + " | " + now.getDurationFormatted() + " " + now.getFormat();
         } else {
-            nowText = "Нет воспроизведения. Выбери трек справа.";
+            nowText = Texts.tr("custommusic.status.no_playback_hint");
         }
         int maxNowWidth = this.width - 20;
         if (font.width(nowText) > maxNowWidth) {
@@ -238,14 +239,14 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         if (!statusMessage.isEmpty() && System.currentTimeMillis() - statusMessageTime < 4000) {
             g.drawString(font, statusMessage, MARGIN, height - 12, 0xFFFF55);
         }
-        String volText = String.format("Громк. %d%%", (int)(playerManager.getVolume()*100));
+        String volText = String.format(Texts.tr("custommusic.status.volume_short"), (int)(playerManager.getVolume()*100));
         g.drawString(font, volText, MARGIN + 220, MARGIN + 4, 0xAAAAAA);
         g.fill(leftX -1, colTop -1, leftX + colW -1, colBottom, 0xAA000000);
         g.fill(midX -1, colTop -1, midX + colW -1, colBottom, 0xAA000000);
         g.fill(rightX -1, colTop -1, Math.min(rightX + colW -1, this.width - MARGIN), colBottom, 0xAA000000);
-        g.drawString(font, "Исполнители (" + (artistDisplay.size()-1) + ")", leftX +2, colTop - HEADER_H +2, 0xAAAAFF);
-        g.drawString(font, "Альбомы (" + (albumDisplay.size()-1) + ")", midX +2, colTop - HEADER_H +2, 0xFFAAAA);
-        g.drawString(font, "Треки (" + trackDisplay.size() + ")", rightX +2, colTop - HEADER_H +2, 0xAAFFAA);
+        g.drawString(font, Texts.tr("custommusic.header.artists", artistDisplay.size()-1), leftX +2, colTop - HEADER_H +2, 0xAAAAFF);
+        g.drawString(font, Texts.tr("custommusic.header.albums", albumDisplay.size()-1), midX +2, colTop - HEADER_H +2, 0xFFAAAA);
+        g.drawString(font, Texts.tr("custommusic.header.tracks", trackDisplay.size()), rightX +2, colTop - HEADER_H +2, 0xAAFFAA);
         renderArtistList(g, leftX, colTop, colW, colHeight, mouseX, mouseY);
         renderAlbumList(g, midX, colTop, colW, colHeight, mouseX, mouseY);
         renderTrackList(g, rightX, colTop, colW, colHeight, mouseX, mouseY);
@@ -324,7 +325,7 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
                 selectedArtist = (idx==0)? null : chosen;
                 selectedAlbum = null;
                 refreshLists();
-                setStatus("Исполнитель: " + (selectedArtist==null?"Все":selectedArtist));
+                setStatus(Texts.tr("custommusic.filter.artist", selectedArtist==null?Texts.tr("custommusic.btn.all"):selectedArtist));
             }
             return true;
         }
@@ -335,7 +336,7 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
                 String chosen = albumDisplay.get(idx);
                 selectedAlbum = (idx==0)? null : chosen;
                 filterTracks();
-                setStatus("Альбом: " + (selectedAlbum==null?"Все":selectedAlbum));
+                setStatus(Texts.tr("custommusic.filter.album", selectedAlbum==null?Texts.tr("custommusic.btn.all"):selectedAlbum));
             }
             return true;
         }
@@ -371,7 +372,7 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
 
     private void updatePlayPauseButton() {
         if (playPauseButton != null) {
-            playPauseButton.setMessage(Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? "Пауза" : "Играть"));
+            playPauseButton.setMessage(Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? Texts.tr("custommusic.btn.pause") : Texts.tr("custommusic.btn.play")));
         }
     }
 
@@ -387,13 +388,13 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         Minecraft.getInstance().execute(this::updatePlayPauseButton);
     }
     @Override public void onError(Track track, String error) {
-        Minecraft.getInstance().execute(() -> setStatus("Ошибка: " + error));
+        Minecraft.getInstance().execute(() -> setStatus(Texts.tr("custommusic.status.error", error)));
     }
     @Override public void onPaused(Track track) {
-        Minecraft.getInstance().execute(() -> { setStatus("Пауза"); updatePlayPauseButton(); });
+        Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.paused")); updatePlayPauseButton(); });
     }
     @Override public void onResumed(Track track) {
-        Minecraft.getInstance().execute(() -> { setStatus("Продолжение"); updatePlayPauseButton(); });
+        Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.resumed")); updatePlayPauseButton(); });
     }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void onClose() { playerManager.setListener(null); super.onClose(); }
