@@ -1,0 +1,33 @@
+modLoader="javafml"
+loaderVersion="[43,)"
+license="MIT"
+issueTrackerURL="https://github.com/example/custommusic/issues"
+
+[[mods]]
+modId="custommusic"
+version="${mod_version}"
+displayName="Custom Music Player"
+displayURL="https://github.com/example/custommusic"
+logoFile="logo.png"
+credits="Obninsk modding team"
+authors="Obninsk"
+description='''
+Плеер для своей музыки в Minecraft.
+Поддерживает MP3, WAV, FLAC, OGG, DSF (опционально).
+Интерфейс с разделением по исполнителям, альбомам, режимами воспроизведения.
+Папка с музыкой: ./custommusic/
+'''
+
+[[dependencies.custommusic]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.custommusic]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="CLIENT"
