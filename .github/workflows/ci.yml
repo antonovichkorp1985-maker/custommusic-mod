@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ github.ref_name == '1.21.1-neoforge' && '21' || '17' }}
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+
+      - name: Jar hygiene checks
+        run: |
+          set -e
+          JAR=$(ls -S build/libs/*.jar | head -1)
+          echo "Проверяю $JAR"
+          # классы, которые Minecraft поставляет сам, не должны быть внутри мода (JPMS split package)
+          if unzip -Z1 "$JAR" | grep -E '^(com/jcraft/|junit/|org/slf4j/|org/apache/commons/io/|com/google/common/|io/netty/|org/lwjgl/)'; then
+            echo "::error::В jar попали классы, которые уже есть в Minecraft"
+            exit 1
+          fi
+          # NeoForge-сборка обязана нести библиотеки через Jar-in-Jar
+          if [ "${{ github.ref_name }}" = "1.21.1-neoforge" ]; then
+            unzip -Z1 "$JAR" | grep -q '^META-INF/jarjar/.*\.jar' || { echo "::error::Нет META-INF/jarjar"; exit 1; }
+          fi
+          # lang-файлы обязаны быть валидным JSON во всех четырёх языках
+          python3 - <<'PY'
+          import json, zipfile, sys
+          jar = sys.argv[1] if len(sys.argv) > 1 else None
+          import glob
+          jar = glob.glob('build/libs/*.jar')[0]
+          n = 0
+          with zipfile.ZipFile(jar) as z:
+              for name in z.namelist():
+                  if '/lang/' in name and name.endswith('.json'):
+                      json.loads(z.read(name).decode('utf-8')); n += 1
+          print(f'lang-файлов проверено: {n}')
+          assert n >= 4, 'ожидалось минимум 4 lang-файла'
+          PY
+      - name: Upload jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mod-jar-${{ github.ref_name }}
+          path: build/libs/*.jar
+          if-no-files-found: error
+
+  smoke-server:
+    name: Boot dedicated server with the mod
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          java-version: ${{ github.ref_name == '1.21.1-neoforge' && '21' || '17' }}
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build jar
+        run: chmod +x gradlew && ./gradlew build --no-daemon
+
+      - name: Install dedicated server
+        run: |
+          set -e
+          mkdir -p server && cd server
+          case "${{ github.ref_name }}" in
+            1.21.1-neoforge) URL=https://maven.neoforged.net/releases/net/neoforged/neoforge/21.1.251/neoforge-21.1.251-installer.jar ;;
+            1.20.1-forge)    URL=https://maven.minecraftforge.net/net/minecraftforge/forge/1.20.1-47.4.10/forge-1.20.1-47.4.10-installer.jar ;;
+            *)               URL=https://maven.minecraftforge.net/net/minecraftforge/forge/1.19.2-43.4.0/forge-1.19.2-43.4.0-installer.jar ;;
+          esac
+          curl -sfL -o installer.jar "$URL"
+          java -Xmx2G -jar installer.jar --installServer
+          echo "eula=true" > eula.txt
+          printf 'online-mode=false\nlevel-type=flat\nview-distance=4\nmax-players=1\nspawn-monsters=false\n' > server.properties
+          printf -- '-Xmx2G\n' > user_jvm_args.txt
+          mkdir -p mods
+          cp "$(ls -S ../build/libs/*.jar | head -1)" mods/
+          ls -la mods/
+
+      - name: Boot and verify
+        run: |
+          cd server
+          timeout 300 sh run.sh --nogui > server.log 2>&1 || true
+          if grep -q "Done (" server.log && grep -qiE "mod constructed|mod initialized" server.log; then
+            echo "SMOKE OK: мод загрузился, сервер стартовал"
+            grep -iE "mod constructed|mod initialized|Done \(" server.log | head -5
+          else
+            echo "::error::Сервер не стартовал или мод не загрузился"
+            tail -60 server.log
+            exit 1
+          fi

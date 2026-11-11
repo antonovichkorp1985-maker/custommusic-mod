@@ -1,0 +1,91 @@
+name: Publish to CurseForge
+
+# Автоматически создаёт файл на CurseForge, когда в репозитории публикуется релиз.
+# Нужны секреты (Settings -> Secrets and variables -> Actions):
+#   CF_API_TOKEN   - Core API токен автора (console.curseforge.com, раздел Core API / API tokens)
+#   CF_PROJECT_ID  - числовой id проекта (виден в URL страницы проекта в авторской консоли)
+# Без секретов воркфлоу вежливо пропускается.
+#
+# Важно: CurseForge всё равно прогоняет каждый загруженный файл через модерацию,
+# то есть файл появляется со статусом pending, а не публикуется мгновенно.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Тег релиза для публикации (например v1.0.3)'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check secrets
+        id: guard
+        run: |
+          if [ -z "${{ secrets.CF_API_TOKEN }}" ] || [ -z "${{ secrets.CF_PROJECT_ID }}" ]; then
+            echo "::notice::Секреты CF_API_TOKEN / CF_PROJECT_ID не заданы - публикация на CurseForge пропущена"
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Resolve release and download assets
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          set -e
+          echo "tag=$TAG" >> "$GITHUB_ENV"
+          mkdir -p assets
+          gh release download "$TAG" --dir assets --repo "${{ github.repository }}"
+          gh release view "$TAG" --repo "${{ github.repository }}" --json body --jq .body > changelog.md
+          ls -la assets/
+
+      - name: Upload to CurseForge
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          CF_PROJECT_ID: ${{ secrets.CF_PROJECT_ID }}
+        run: |
+          set -e
+          # MC-версия и лоадер выводятся из тега релиза
+          case "$tag" in
+            *-forge-1.20.1*) MC="1.20.1"; LOADER="Forge" ;;
+            *-forge-1.19.2*) MC="1.19.2"; LOADER="Forge" ;;
+            *)               MC="1.21.1"; LOADER="NeoForge" ;;
+          esac
+          echo "MC=$MC LOADER=$LOADER"
+
+          # числовые id версии игры и лоадера из Core API
+          VERSIONS=$(curl -sf -H "x-api-token: $CF_API_TOKEN" "https://api.curseforge.com/v1/games/1/versions")
+          mc_id=$(echo "$VERSIONS" | jq -r --arg v "$MC" '.data[] | select(.name==$v and .type==1) | .id' | head -1)
+          loader_id=$(echo "$VERSIONS" | jq -r --arg l "$LOADER" '.data[] | select(.name==$l and .type==6) | .id' | head -1)
+          java_id=$(echo "$VERSIONS" | jq -r --arg j "$([ "$MC" = "1.21.1" ] && echo "Java 21" || echo "Java 17")" '.data[] | select(.name==$j) | .id' | head -1)
+          [ -n "$mc_id" ] && [ -n "$loader_id" ] || { echo "::error::Не удалось определить id версии/лоадера"; exit 1; }
+          GAME_VERSIONS="[$mc_id, $loader_id$( [ -n "$java_id" ] && echo ", $java_id" )]"
+          echo "gameVersions=$GAME_VERSIONS"
+
+          for f in assets/*.jar; do
+            name=$(basename "$f")
+            jq -n --argjson pid "$CF_PROJECT_ID" \
+                  --arg dn "$name" \
+                  --arg cl "$(cat changelog.md)" \
+                  --argjson gv "$GAME_VERSIONS" \
+                  '{changelog:$cl, changelogType:"markdown", displayName:$dn, gameVersions:$gv, releaseType:"release", projectId:$pid}' > metadata.json
+            echo "--- metadata ---"; cat metadata.json
+            resp=$(curl -s -w '\n%{http_code}' -H "x-api-token: $CF_API_TOKEN" \
+              -F "metadata=@metadata.json;type=application/json" \
+              -F "file=@$f;type=application/java-archive" \
+              "https://api.curseforge.com/v1/games/1/files")
+            code=$(echo "$resp" | tail -1); body=$(echo "$resp" | head -n -1)
+            echo "HTTP $code: $body"
+            [ "$code" = "200" ] || { echo "::error::CurseForge отклонил файл $name"; exit 1; }
+            echo "Загружено: $name (файл появится на CurseForge со статусом pending moderation)"
+          done
