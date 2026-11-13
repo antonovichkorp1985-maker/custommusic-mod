@@ -143,13 +143,13 @@ public class FolderBrowserScreen extends Screen implements AudioPlayerManager.Pl
             else setStatus(Texts.tr("custommusic.status.queue_end"));
         }));
         Button modeBtn = addRenderableWidget(GuiWidgets.button(startX + (btnW+gap)*3, bottomY, btnW, btnH,
-                Component.literal(playlistManager.getPlayMode().getDisplayName()), b -> {
+                Component.translatable(playlistManager.getPlayMode().getLangKey()), b -> {
             PlayMode nextMode = playlistManager.getPlayMode().next();
             playlistManager.setPlayMode(nextMode);
-            b.setMessage(Component.literal(nextMode.getDisplayName()));
+            b.setMessage(Component.translatable(nextMode.getLangKey()));
             setStatus(Texts.tr("custommusic.status.mode", nextMode.getDisplayName()));
         }));
-        modeBtn.setMessage(Component.literal(playlistManager.getPlayMode().getDisplayName()));
+        modeBtn.setMessage(Component.translatable(playlistManager.getPlayMode().getLangKey()));
 
         addRenderableWidget(GuiWidgets.button(MARGIN, bottomY, 60, btnH, Texts.tc("custommusic.btn.artists"), b -> {
             Minecraft.getInstance().setScreen(new MusicPlayerScreen());

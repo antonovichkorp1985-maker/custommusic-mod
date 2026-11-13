@@ -79,5 +79,9 @@
   "custommusic.header.tracks_both": "Треки (%s/%s) [Shift+клик=рекурсивно]",
   "custommusic.time.days": "%dд %02d:%02d:%02d",
   "custommusic.cmd.selftest": "CustomMusic selftest выполнен, подробности в latest.log (%d строк)",
-  "custommusic.readme.text": "Поместите сюда свою музыку:\n- Поддерживаются mp3, wav, flac, ogg, dsf (экспериментально)\n- Можно создавать подпапки: Artist/Album/track.mp3\n- Имена файлов могут быть в формате \"Artist - Album - Title.mp3\"\nПосле добавления нажмите \"Обновить\" в интерфейсе плеера или перезапустите игру."
+  "custommusic.readme.text": "Поместите сюда свою музыку:\n- Поддерживаются mp3, wav, flac, ogg, dsf (экспериментально)\n- Можно создавать подпапки: Artist/Album/track.mp3\n- Имена файлов могут быть в формате \"Artist - Album - Title.mp3\"\nПосле добавления нажмите \"Обновить\" в интерфейсе плеера или перезапустите игру.",
+  "custommusic.playmode.sequential": "Последовательно",
+  "custommusic.playmode.shuffle": "Перемешать",
+  "custommusic.playmode.repeat_all": "Повтор всех",
+  "custommusic.playmode.repeat_one": "Повтор одного"
 }

@@ -97,12 +97,12 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
         addRenderableWidget(GuiWidgets.button(volX, topY, 28, topBtnH, Component.literal("-"), b -> {
             float v = playerManager.getVolume() - 0.1f;
             playerManager.setVolume(v);
-            setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume()*100)));
+            setStatus(Texts.tr("custommusic.status.volume", (int)(playerManager.getVolume()*100)));
         }));
         addRenderableWidget(GuiWidgets.button(volX + 30, topY, 28, topBtnH, Component.literal("+"), b -> {
             float v = playerManager.getVolume() + 0.1f;
             playerManager.setVolume(v);
-            setStatus(String.format("Громкость: %d%%", (int)(playerManager.getVolume()*100)));
+            setStatus(Texts.tr("custommusic.status.volume", (int)(playerManager.getVolume()*100)));
         }));
         // Кнопка переключения в режим папок
         addRenderableWidget(GuiWidgets.button(volX + 62, topY, 50, topBtnH, Texts.tc("custommusic.btn.folders"), b -> {
@@ -139,13 +139,13 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
             else setStatus(Texts.tr("custommusic.status.queue_end"));
         }));
         Button modeBtn = addRenderableWidget(GuiWidgets.button(startX + (btnW+gap)*3, bottomY, btnW, btnH,
-                Component.literal(playlistManager.getPlayMode().getDisplayName()), b -> {
+                Component.translatable(playlistManager.getPlayMode().getLangKey()), b -> {
             PlayMode nextMode = playlistManager.getPlayMode().next();
             playlistManager.setPlayMode(nextMode);
-            b.setMessage(Component.literal(nextMode.getDisplayName()));
-            setStatus("Режим: " + nextMode.getDisplayName());
+            b.setMessage(Component.translatable(nextMode.getLangKey()));
+            setStatus(Texts.tr("custommusic.status.mode", Texts.tr(nextMode.getLangKey())));
         }));
-        modeBtn.setMessage(Component.literal(playlistManager.getPlayMode().getDisplayName()));
+        modeBtn.setMessage(Component.translatable(playlistManager.getPlayMode().getLangKey()));
 
         setInitialFocus(searchBox);
         recalcLayout();
@@ -382,7 +382,7 @@ public class MusicPlayerScreen extends Screen implements AudioPlayerManager.Play
     }
 
     @Override public void onTrackStarted(Track track) {
-        Minecraft.getInstance().execute(() -> { setStatus("Играет: " + track.getDisplayName()); updatePlayPauseButton(); });
+        Minecraft.getInstance().execute(() -> { setStatus(Texts.tr("custommusic.status.playing", track.getDisplayName())); updatePlayPauseButton(); });
     }
     @Override public void onTrackFinished(Track track) {
         Minecraft.getInstance().execute(this::updatePlayPauseButton);
