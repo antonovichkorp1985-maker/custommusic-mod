@@ -73,5 +73,9 @@
   "custommusic.header.tracks_both": "Titel (%s/%s) [Shift+Klick=rekursiv]",
   "custommusic.time.days": "%dT %02d:%02d:%02d",
   "custommusic.cmd.selftest": "CustomMusic-Selbsttest fertig, siehe latest.log (%d Zeilen)",
-  "custommusic.readme.text": "Lege deine Musik hier ab:\n- Formate: mp3, wav, flac, ogg, dsf (experimentell)\n- Unterordner erlaubt: Artist/Album/track.mp3\n- Dateinamen wie \"Artist - Album - Title.mp3\" möglich\nDanach im Player auf „Aktualisieren“ klicken oder das Spiel neu starten."
+  "custommusic.readme.text": "Lege deine Musik hier ab:\n- Formate: mp3, wav, flac, ogg, dsf (experimentell)\n- Unterordner erlaubt: Artist/Album/track.mp3\n- Dateinamen wie \"Artist - Album - Title.mp3\" möglich\nDanach im Player auf „Aktualisieren“ klicken oder das Spiel neu starten.",
+  "custommusic.playmode.sequential": "Sequenziell",
+  "custommusic.playmode.shuffle": "Zufall",
+  "custommusic.playmode.repeat_all": "Alle wiederholen",
+  "custommusic.playmode.repeat_one": "Einen wiederholen"
 }

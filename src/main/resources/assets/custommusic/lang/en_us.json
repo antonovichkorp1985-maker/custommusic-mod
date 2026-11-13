@@ -78,5 +78,9 @@
   "custommusic.header.tracks_both": "Tracks (%s/%s) [Shift+click=recursive]",
   "custommusic.time.days": "%dd %02d:%02d:%02d",
   "custommusic.cmd.selftest": "CustomMusic selftest done, see latest.log (%d lines)",
-  "custommusic.readme.text": "Put your music here:\n- Supported: mp3, wav, flac, ogg, dsf (experimental)\n- Subfolders allowed: Artist/Album/track.mp3\n- File names may look like \"Artist - Album - Title.mp3\"\nAfter adding files press \"Refresh\" in the player or restart the game."
+  "custommusic.readme.text": "Put your music here:\n- Supported: mp3, wav, flac, ogg, dsf (experimental)\n- Subfolders allowed: Artist/Album/track.mp3\n- File names may look like \"Artist - Album - Title.mp3\"\nAfter adding files press \"Refresh\" in the player or restart the game.",
+  "custommusic.playmode.sequential": "Sequential",
+  "custommusic.playmode.shuffle": "Shuffle",
+  "custommusic.playmode.repeat_all": "Repeat All",
+  "custommusic.playmode.repeat_one": "Repeat One"
 }

@@ -73,5 +73,9 @@
   "custommusic.header.tracks_both": "Titres (%s/%s) [Maj+clic=récursif]",
   "custommusic.time.days": "%dj %02d:%02d:%02d",
   "custommusic.cmd.selftest": "Selftest CustomMusic terminé, voir latest.log (%d lignes)",
-  "custommusic.readme.text": "Déposez votre musique ici :\n- Formats : mp3, wav, flac, ogg, dsf (expérimental)\n- Sous-dossiers autorisés : Artist/Album/track.mp3\n- Noms de fichiers possibles : \"Artist - Album - Title.mp3\"\nAprès ajout, cliquez sur « Actualiser » ou relancez le jeu."
+  "custommusic.readme.text": "Déposez votre musique ici :\n- Formats : mp3, wav, flac, ogg, dsf (expérimental)\n- Sous-dossiers autorisés : Artist/Album/track.mp3\n- Noms de fichiers possibles : \"Artist - Album - Title.mp3\"\nAprès ajout, cliquez sur « Actualiser » ou relancez le jeu.",
+  "custommusic.playmode.sequential": "Séquentiel",
+  "custommusic.playmode.shuffle": "Aléatoire",
+  "custommusic.playmode.repeat_all": "Répéter tout",
+  "custommusic.playmode.repeat_one": "Répéter un"
 }
