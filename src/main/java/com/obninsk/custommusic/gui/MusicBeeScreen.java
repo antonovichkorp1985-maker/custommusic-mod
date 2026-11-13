@@ -167,7 +167,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         addRenderableWidget(GuiWidgets.button(cx, by, 34, 20, Component.literal(">>|"), b -> nextTrack()));
         cx += 42;
         modeButton = addRenderableWidget(GuiWidgets.button(cx, by, 70, 20,
-                Component.literal(playlistManager.getPlayMode().getDisplayName()), b -> cycleMode()));
+                Component.translatable(playlistManager.getPlayMode().getLangKey()), b -> cycleMode()));
         cx += 78;
         addRenderableWidget(GuiWidgets.button(cx, by, 28, 20, Component.literal("-") , b -> changeVolume(-0.1f)));
         cx += 32;
@@ -449,8 +449,8 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     private void cycleMode() {
         PlayMode next = playlistManager.getPlayMode().next();
         playlistManager.setPlayMode(next);
-        if (modeButton != null) modeButton.setMessage(Component.literal(next.getDisplayName()));
-        setStatus(Texts.tr("custommusic.status.mode", next.getDisplayName()));
+        if (modeButton != null) modeButton.setMessage(Component.translatable(next.getLangKey()));
+        setStatus(Texts.tr("custommusic.status.mode", Texts.tr(next.getLangKey())));
     }
 
     private void changeVolume(float delta) {
@@ -921,7 +921,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             playPauseButton.setMessage(Component.literal(playerManager.isPlaying() && !playerManager.isPaused() ? "||" : ">"));
         }
         if (modeButton != null) {
-            modeButton.setMessage(Component.literal(playlistManager.getPlayMode().getDisplayName()));
+            modeButton.setMessage(Component.translatable(playlistManager.getPlayMode().getLangKey()));
         }
     }
 

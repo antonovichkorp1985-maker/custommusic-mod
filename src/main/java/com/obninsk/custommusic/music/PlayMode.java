@@ -29,4 +29,9 @@ public enum PlayMode {
         if (s == null) return SHUFFLE;
         try { return valueOf(s.toUpperCase()); } catch (Exception e) { return SHUFFLE; }
     }
+
+    /** Lang-ключ названия режима (custommusic.playmode.*). */
+    public String getLangKey() {
+        return "custommusic.playmode." + name().toLowerCase(java.util.Locale.ROOT);
+    }
 }
