@@ -80,6 +80,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
 
     // Right panel
     private int queueScroll = 0;
+    private int topBarEndX = 0;
 
     // Widgets
     private EditBox searchBox;
@@ -155,6 +156,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.refresh"), b -> rescan()));
         x += 64;
         addRenderableWidget(new Button(x, btnY, 60, btnH, Texts.tc("custommusic.btn.folder"), b -> openMusicFolder()));
+        topBarEndX = x + 60;
 
         // Bottom bar widgets
         int by = this.height - BOTTOM_BAR_H + (BOTTOM_BAR_H - 20) / 2;
@@ -496,7 +498,11 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         fill(ps, 0, 0, this.width, TOP_BAR_H, C_HEADER);
         fill(ps, 0, TOP_BAR_H - 1, this.width, TOP_BAR_H, C_BORDER);
         String title = Texts.tr("custommusic.title");
-        drawString(ps, font, title, this.width / 2 - font.width(title) / 2, 9, C_ACCENT);
+        int titleW = font.width(title);
+        int titleX = this.width / 2 - titleW / 2;
+        if (titleX > topBarEndX + 4) {
+            drawString(ps, font, title, titleX, 9, C_ACCENT);
+        }
     }
 
     private void renderTreePanel(PoseStack ps, int mx, int my) {
@@ -704,11 +710,13 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         int visible = Math.max(1, qh / ROW_H);
         queueScroll = Mth.clamp(queueScroll, 0, Math.max(0, queue.size() - visible));
 
+        int queueBottom = y + qh;
         for (int i = 0; i < visible; i++) {
             int idx = queueScroll + i;
             if (idx >= queue.size()) break;
             Track t = queue.get(idx);
             int rowY = y + i * ROW_H;
+            if (rowY + ROW_H > queueBottom) break;
             boolean isCurrent = idx == currentIdx;
             int bg = isCurrent ? C_PLAYING : (i % 2 == 0 ? C_ROW_EVEN : C_ROW_ODD);
             fill(ps, x, rowY, x + w, rowY + ROW_H, bg);
@@ -729,18 +737,21 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         Track now = playerManager.getNowPlaying();
         if (now != null) {
             // Cover placeholder
-            fill(ps, x + (w - 64) / 2, y + 6, x + (w - 64) / 2 + 64, y + 70, 0xFF333333);
-            drawString(ps, font, "♪", x + (w - 64) / 2 + 26, y + 26, C_ACCENT);
-            int ty = y + 78;
-            drawCentered(ps, now.getTitle(), x + w / 2, ty, 0xFFFFFFFF, w - 8);
+            boolean roomForCover = infoH >= 96;
+            if (roomForCover) {
+                fill(ps, x + (w - 64) / 2, y + 6, x + (w - 64) / 2 + 64, y + 70, 0xFF333333);
+                drawString(ps, font, "♪", x + (w - 64) / 2 + 26, y + 26, C_ACCENT);
+            }
+            int ty = roomForCover ? y + 78 : y + 4;
+            if (ty < y + infoH - 2) drawCentered(ps, now.getTitle(), x + w / 2, ty, 0xFFFFFFFF, w - 8);
             ty += 12;
-            drawCentered(ps, now.getArtist(), x + w / 2, ty, C_TEXT_DIM, w - 8);
+            if (ty < y + infoH - 2) drawCentered(ps, now.getArtist(), x + w / 2, ty, C_TEXT_DIM, w - 8);
             ty += 12;
-            drawCentered(ps, now.getAlbum(), x + w / 2, ty, C_TEXT_DIM, w - 8);
+            if (ty < y + infoH - 2) drawCentered(ps, now.getAlbum(), x + w / 2, ty, C_TEXT_DIM, w - 8);
             ty += 14;
             String meta = now.getFormat().getExt().toUpperCase(Locale.ROOT) + " · " + now.getDurationFormatted();
             if (now.getBitrate() > 0) meta += " · " + now.getBitrate() + "kbps";
-            drawCentered(ps, meta, x + w / 2, ty, C_TEXT_DIM, w - 8);
+            if (ty < y + infoH - 2) drawCentered(ps, meta, x + w / 2, ty, C_TEXT_DIM, w - 8);
         } else {
             drawCentered(ps, Texts.tr("custommusic.status.nothing_playing"), x + w / 2, y + infoH / 2, C_TEXT_DIM, w - 8);
         }
