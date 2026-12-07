@@ -26,6 +26,7 @@ public class ModConfig {
         public final ModConfigSpec.ConfigValue<String> defaultPlayMode;
         public final ModConfigSpec.BooleanValue enableDSF;
         public final ModConfigSpec.ConfigValue<String> defaultViewMode;
+        public final ModConfigSpec.BooleanValue showFolderInInfo;
 
         public Client(ModConfigSpec.Builder builder) {
             builder.push("general");
@@ -50,6 +51,7 @@ public class ModConfig {
             defaultViewMode = builder
                     .comment("Вид по умолчанию при открытии по M: FOLDERS или ARTISTS")
                     .define("defaultViewMode", "FOLDERS");
+            showFolderInInfo = builder.comment("Show parent folder instead of album in the now-playing panel").define("showFolderInInfo", false);
             builder.pop();
         }
     }
@@ -69,6 +71,8 @@ public class ModConfig {
     public static String defaultPlayMode()    { return safe(CLIENT.defaultPlayMode, "SEQUENTIAL"); }
     public static boolean enableDSF()         { return safe(CLIENT.enableDSF, false); }
     public static String defaultViewMode()    { return safe(CLIENT.defaultViewMode, "FOLDERS"); }
+
+    public static boolean showFolderInInfo() { return safe(CLIENT.showFolderInInfo, false); }
 
     private static <T> T safe(ModConfigSpec.ConfigValue<T> value, T fallback) {
         try {

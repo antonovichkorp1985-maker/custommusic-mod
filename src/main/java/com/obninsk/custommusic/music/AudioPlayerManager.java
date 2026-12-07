@@ -236,8 +236,13 @@ public class AudioPlayerManager {
                 if (line != null && line.isOpen()) { try { line.close(); } catch (Exception ignored) {} }
 
                 try {
-                    in = openAudioStream(file);
-                    decoded = toPcm(in, candidate);
+                    if (AudioSpiSelector.isFlac(file)) {
+                        decoded = ResilientFlac.open(file, candidate, message -> CustomMusicMod.LOGGER.info(message));
+                        in = null;
+                    } else {
+                        in = openAudioStream(file);
+                        decoded = toPcm(in, candidate);
+                    }
                     DataLine.Info info = new DataLine.Info(SourceDataLine.class, candidate);
                     line = (SourceDataLine) AudioSystem.getLine(info);
                     line.open(candidate);
@@ -320,7 +325,7 @@ public class AudioPlayerManager {
         } catch (Exception e) {
             if (playbackId != currentPlaybackId) return;
             if (stopRequested.get()) { isPlaying.set(false); return; }
-            String err = "Ошибка воспроизведения: " + e.getMessage();
+            String err = "Ошибка воспроизведения: " + e.getClass().getSimpleName() + (e.getMessage() == null ? "" : ": " + e.getMessage());
             CustomMusicMod.LOGGER.error(err, e);
             isPlaying.set(false);
             if (listener != null) listener.onError(track, err);
