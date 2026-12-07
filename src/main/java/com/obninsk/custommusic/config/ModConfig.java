@@ -20,6 +20,7 @@ public class ModConfig {
         public final ForgeConfigSpec.ConfigValue<String> defaultPlayMode;
         public final ForgeConfigSpec.BooleanValue enableDSF;
         public final ForgeConfigSpec.ConfigValue<String> defaultViewMode;
+        public final ForgeConfigSpec.BooleanValue showFolderInInfo;
 
         public Client(ForgeConfigSpec.Builder builder) {
             builder.push("general");
@@ -44,6 +45,7 @@ public class ModConfig {
             defaultViewMode = builder
                     .comment("Вид по умолчанию при открытии по M: FOLDERS или ARTISTS")
                     .define("defaultViewMode", "FOLDERS");
+            showFolderInInfo = builder.comment("Show parent folder instead of album in the now-playing panel").define("showFolderInInfo", false);
             builder.pop();
         }
     }
@@ -59,6 +61,8 @@ public class ModConfig {
     public static String defaultPlayMode()    { return safe(CLIENT.defaultPlayMode, "SEQUENTIAL"); }
     public static boolean enableDSF()         { return safe(CLIENT.enableDSF, false); }
     public static String defaultViewMode()    { return safe(CLIENT.defaultViewMode, "FOLDERS"); }
+
+    public static boolean showFolderInInfo() { return safe(CLIENT.showFolderInInfo, false); }
 
     private static <T> T safe(ForgeConfigSpec.ConfigValue<T> value, T fallback) {
         try {

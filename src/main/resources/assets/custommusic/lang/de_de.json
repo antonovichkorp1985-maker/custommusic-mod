@@ -77,5 +77,7 @@
   "custommusic.playmode.sequential": "Sequenziell",
   "custommusic.playmode.shuffle": "Zufall",
   "custommusic.playmode.repeat_all": "Alle wiederholen",
-  "custommusic.playmode.repeat_one": "Einen wiederholen"
+  "custommusic.playmode.repeat_one": "Einen wiederholen",
+  "custommusic.info.album": "Album",
+  "custommusic.info.folder": "Ordner"
 }
