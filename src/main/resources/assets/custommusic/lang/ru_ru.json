@@ -82,5 +82,7 @@
   "custommusic.playmode.sequential": "Последовательно",
   "custommusic.playmode.shuffle": "Перемешать",
   "custommusic.playmode.repeat_all": "Повтор всех",
-  "custommusic.playmode.repeat_one": "Повтор одного"
+  "custommusic.playmode.repeat_one": "Повтор одного",
+  "custommusic.info.album": "Альбом",
+  "custommusic.info.folder": "Папка"
 }

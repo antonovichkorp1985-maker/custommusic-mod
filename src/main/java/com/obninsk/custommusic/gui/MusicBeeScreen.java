@@ -81,6 +81,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
     // Right panel
     private int queueScroll = 0;
     private int topBarEndX = 0;
+    private int bottomControlsEndX = 0;
 
     // Widgets
     private EditBox searchBox;
@@ -168,12 +169,22 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         cx += 54;
         addRenderableWidget(GuiWidgets.button(cx, by, 34, 20, Component.literal(">>|"), b -> nextTrack()));
         cx += 42;
-        modeButton = addRenderableWidget(GuiWidgets.button(cx, by, 70, 20,
+        modeButton = addRenderableWidget(GuiWidgets.button(cx, by, 104, 20,
                 Component.translatable(playlistManager.getPlayMode().getLangKey()), b -> cycleMode()));
-        cx += 78;
+        cx += 112;
         addRenderableWidget(GuiWidgets.button(cx, by, 28, 20, Component.literal("-") , b -> changeVolume(-0.1f)));
         cx += 32;
         addRenderableWidget(GuiWidgets.button(cx, by, 28, 20, Component.literal("+") , b -> changeVolume(0.1f)));
+        bottomControlsEndX = cx + 28;
+        int toggleX = this.width - MARGIN - 80;
+        addRenderableWidget(GuiWidgets.button(toggleX, infoY, 78, HEADER_H,
+                Component.translatable(com.obninsk.custommusic.config.ModConfig.showFolderInInfo()
+                        ? "custommusic.info.folder" : "custommusic.info.album"), b -> {
+                    boolean showFolder = !com.obninsk.custommusic.config.ModConfig.showFolderInInfo();
+                    com.obninsk.custommusic.config.ModConfig.CLIENT.showFolderInInfo.set(showFolder);
+                    com.obninsk.custommusic.config.ModConfig.CLIENT.showFolderInInfo.save();
+                    b.setMessage(Component.translatable(showFolder ? "custommusic.info.folder" : "custommusic.info.album"));
+                }));
 
         setInitialFocus(searchBox);
     }
@@ -474,12 +485,11 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         drawPanel(g, centerX, centerY, centerW, centerH, C_PANEL);
         drawPanel(g, this.width - MARGIN - rightPanelW, centerY, rightPanelW, centerH, C_PANEL);
 
-        super.render(g, mx, my, partialTicks);
-
         renderTreePanel(g, mx, my);
         renderCenterHeader(g);
         renderTable(g, mx, my);
         renderRightPanel(g, mx, my);
+        super.render(g, mx, my, partialTicks);
 
         if (!statusMessage.isEmpty() && System.currentTimeMillis() - statusMessageTime < 4000) {
             g.drawString(font, statusMessage, MARGIN, this.height - BOTTOM_BAR_H - 12, C_YELLOW);
@@ -608,6 +618,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             if (sortColumn == COLUMNS[i].col) {
                 label += (sortAsc ? " ▲" : " ▼");
             }
+            label = fitText(label, Math.max(0, colWidths[i] - 6));
             g.drawString(font, label, cx + 3, y + 3, C_TEXT);
             cx += colWidths[i];
             g.fill(cx - 1, y, cx, y + HEADER_H, C_BORDER);
@@ -635,7 +646,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             for (int c = 0; c < cells.length; c++) {
                 String txt = cells[c];
                 int cw = colWidths[c];
-                if (font.width(txt) > cw - 6) txt = font.plainSubstrByWidth(txt, cw - 12) + "..";
+                txt = fitText(txt, Math.max(0, cw - 6));
                 int col = playing ? C_GREEN : (hovered ? 0xFFFFFFFF : C_TEXT);
                 g.drawString(font, txt, cx + 3, rowY + 2, col);
                 cx += cw;
@@ -656,25 +667,40 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             new ColumnDef(SortColumn.FORMAT, Texts.tr("custommusic.col.format"), 50, 0)
     };
 
+    // All columns together must fit exactly inside the table, even at small GUI sizes.
     private int[] computeColumnWidths(int totalW) {
         int[] widths = new int[COLUMNS.length];
-        int fixed = 0;
-        int totalWeight = 0;
-        for (int i = 0; i < COLUMNS.length; i++) {
-            if (COLUMNS[i].weight == 0) {
-                widths[i] = COLUMNS[i].minW;
-                fixed += widths[i];
-            } else {
-                totalWeight += COLUMNS[i].weight;
+        int available = Math.max(0, totalW);
+        int minimum = 0, weight = 0, used = 0;
+        for (ColumnDef c : COLUMNS) { minimum += c.minW; weight += c.weight; }
+        if (available < minimum) {
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = (int)((long)available * COLUMNS[i].minW / minimum);
+                used += widths[i];
+            }
+        } else {
+            int extra = available - minimum;
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = COLUMNS[i].minW + extra * COLUMNS[i].weight / weight;
+                used += widths[i];
             }
         }
-        int remaining = Math.max(0, totalW - fixed);
-        for (int i = 0; i < COLUMNS.length; i++) {
-            if (COLUMNS[i].weight > 0) {
-                widths[i] = COLUMNS[i].minW + (int) (remaining * (COLUMNS[i].weight / (float) totalWeight));
-            }
-        }
+        for (int i = 0; used < available; i = (i + 1) % widths.length) { widths[i]++; used++; }
         return widths;
+    }
+
+    private String fitText(String text, int width) {
+        if (text == null || width <= 0) return "";
+        if (font.width(text) <= width) return text;
+        String dots = "..";
+        if (font.width(dots) > width) return font.plainSubstrByWidth(text, width);
+        return font.plainSubstrByWidth(text, width - font.width(dots)) + dots;
+    }
+
+    private String infoDetail(Track track) {
+        if (!com.obninsk.custommusic.config.ModConfig.showFolderInInfo()) return track.getAlbum();
+        java.io.File parent = track.getFile() == null ? null : track.getFile().getParentFile();
+        return parent == null ? "" : parent.getName();
     }
 
     private String[] formatCells(Track t, int displayNo) {
@@ -747,7 +773,7 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
             ty += 12;
             if (ty < y + infoH - 2) drawCentered(g, now.getArtist(), x + w / 2, ty, C_TEXT_DIM, w - 8);
             ty += 12;
-            if (ty < y + infoH - 2) drawCentered(g, now.getAlbum(), x + w / 2, ty, C_TEXT_DIM, w - 8);
+            if (ty < y + infoH - 2) drawCentered(g, infoDetail(now), x + w / 2, ty, C_TEXT_DIM, w - 8);
             ty += 14;
             String meta = now.getFormat().getExt().toUpperCase(Locale.ROOT) + " · " + now.getDurationFormatted();
             if (now.getBitrate() > 0) meta += " · " + now.getBitrate() + "kbps";
@@ -769,12 +795,12 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
 
         Track now = playerManager.getNowPlaying();
         String trackLine = now != null ? now.getArtist() + " - " + now.getTitle() : Texts.tr("custommusic.status.no_playback");
-        g.drawString(font, trackLine, 260, y + 10, now != null ? C_GREEN : C_TEXT_DIM);
+        g.drawString(font, fitText(trackLine, Math.max(0, this.width - bottomControlsEndX - 102)), bottomControlsEndX + 6, y + 10, now != null ? C_GREEN : C_TEXT_DIM);
 
         // Progress bar
-        int px = 260;
+        int px = bottomControlsEndX + 6;
         int py = y + 22;
-        int pw = Math.max(80, this.width - px - 160);
+        int pw = Math.max(0, this.width - px - 160);
         int ph = 6;
         g.fill(px, py, px + pw, py + ph, 0xFF444444);
         if (now != null) {
@@ -863,9 +889,9 @@ public class MusicBeeScreen extends Screen implements AudioPlayerManager.Playbac
         // Progress bar click (left button only)
         if (button == 0) {
             int by = this.height - BOTTOM_BAR_H;
-            int px = 260;
+            int px = bottomControlsEndX + 6;
             int py = by + 22;
-            int pw = Math.max(80, this.width - px - 160);
+            int pw = Math.max(0, this.width - px - 160);
             int ph = 6;
             if (mx >= px && mx < px + pw && my >= py && my < py + ph) {
                 Track now = playerManager.getNowPlaying();
